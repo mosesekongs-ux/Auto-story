@@ -120,6 +120,41 @@ details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 details.more summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 18px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.style-panel{margin-bottom:20px;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.style-panel-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.style-panel-head p{margin:6px 0 0;font-size:13.5px;color:var(--muted);line-height:1.55;max-width:640px}
+.selected-style-pill{background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 14px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.selected-style-pill b{color:var(--bg)}
+.style-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+@media(max-width:900px){.style-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.style-grid{grid-template-columns:1fr}}
+.style-card{text-align:left;background:var(--surface2);border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;font:inherit;color:var(--ink)}
+.style-card:hover{border-color:var(--muted2)}
+.style-card.active{border-color:var(--accent);background:var(--accent-soft)}
+.style-card strong{display:block;font-size:13.5px;line-height:1.3}
+.style-card span{display:block;margin-top:5px;font-size:12px;line-height:1.45;color:var(--muted)}
+.style-card em{font-style:normal;display:inline-block;margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:820px){.ref-grid{grid-template-columns:1fr}}
+.ref-col{background:var(--surface2);border:1px solid var(--line);border-radius:16px;padding:16px}
+.ref-col h4{margin:0;font-size:13px}
+.ref-col p{font-size:12.5px;color:var(--muted);line-height:1.5}
+.ref-col textarea{min-height:86px;margin-top:8px;background:var(--surface)}
+.ref-col input[type=text]{width:100%;margin-top:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:9px 10px;font:inherit;font-size:13px}
+.ref-preview{display:none;margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.ref-preview.show{display:block}
+.ref-preview img{width:100%;height:140px;object-fit:cover;display:block}
+.char-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.char-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.char-card-head b{font-size:13px}
+.char-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:560px){.char-grid{grid-template-columns:1fr}}
+.char-grid input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);padding:8px 9px;font:inherit;font-size:12.5px;margin:0}
+.char-grid input.full{grid-column:1/-1}
+.char-thumb{display:none;width:100%;height:110px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid var(--line)}
+.char-thumb.show{display:block}
+.board-style-bar{margin-top:10px;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:700;display:inline-flex;gap:6px;flex-wrap:wrap}
 footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-align:center}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -142,10 +177,55 @@ footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-
       <span class="step" data-step="2"><i>2</i> Transcribe the audio</span>
       <span class="step" data-step="3"><i>3</i> See image count</span>
       <span class="step" data-step="4"><i>4</i> Image prompts</span>
+      <span class="step" id="stepStyle"><i>★</i> Pick niche style + characters first</span>
     </div>
     <div id="countBanner" style="display:none;margin-top:18px;background:var(--ink);color:var(--bg);border-radius:16px;padding:16px 18px;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
       <div><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:800">You need to generate</div><div style="font-size:28px;line-height:1;font-weight:800;letter-spacing:-.02em;margin-top:4px"><span id="countBannerNum">0</span> images</div></div>
       <div style="font-size:13.5px;line-height:1.5;opacity:.9;max-width:420px"><span id="countBannerText">0 transcript lines = 0 images. One prompt per line, in order.</span></div>
+    </div>
+  </section>
+
+
+  <section class="card style-panel" id="stylePanel" aria-label="Niche visual style, reference and character references">
+    <div class="style-panel-head">
+      <div>
+        <h3><span class="n">★</span> Choose before prompts — Niche visual style</h3>
+        <p>Pick your YouTube niche style <strong>before</strong> you transcribe / generate. The style you tap here is baked word-for-word into <strong>every</strong> image prompt. Change it any time and all prompts update in one tap. Add a story reference and character references alongside it — together they shape every prompt, so faces, hair, outfits and places stay consistent from image 1 to image 210.</p>
+      </div>
+      <div class="selected-style-pill">Style: <b id="selectedStyleName">Cinematic Americana Realism</b></div>
+    </div>
+    <div class="style-grid" id="styleGrid" role="radiogroup" aria-label="Niche visual style"></div>
+    <p class="hint" id="styleSuffixPreview" style="margin-top:10px"></p>
+
+    <div class="ref-grid">
+      <div class="ref-col">
+        <h4>Story reference — what every prompt must stay true to</h4>
+        <p>Upload a reference image (a place, mood board, still, or look you want matched) and / or describe it. Prompts will name it and stay true to it.</p>
+        <div class="drop" id="refDrop" role="button" tabindex="0" style="margin-top:10px;padding:14px">
+          <strong>Drop reference image or tap to choose</strong>
+          <span>JPG / PNG / WebP — setting, palette &amp; likeness reference</span>
+        </div>
+        <input type="file" id="refImageInput" accept="image/*" hidden>
+        <div class="ref-preview" id="refPreviewWrap"><img id="refPreview" alt="Uploaded story reference image"></div>
+        <p class="hint" id="refImageName"></p>
+        <label class="f" style="margin-top:10px">Reference description
+          <textarea id="refDesc" placeholder="e.g. Small Ohio farmhouse kitchen, 1990s, warm evening light, worn wooden table, red-stamped bills — modest, lived-in, never glamorous…" style="min-height:86px"></textarea>
+        </label>
+      </div>
+      <div class="ref-col">
+        <h4>Character references — keep the same people in every image</h4>
+        <p>Add each recurring character once. When a line names them, their full look is written into that prompt. Upload a character sheet / reference photo per character if you have one.</p>
+        <div id="charList"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small" id="addCharBtn" type="button">+ Add character</button>
+          <button class="btn small" id="addDemoCharsBtn" type="button">Add example: Mom · Dad · Kayla</button>
+        </div>
+        <p class="hint">Tip: use the names the story uses — “Mom”, “Dad”, “Kayla” — so lines that mention them match automatically. Pronoun-only lines still get a consistency line listing all characters.</p>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px;align-items:center">
+      <button class="btn primary" id="applyStyleRefsBtn" type="button">Apply style + references to all prompts →</button>
+      <span class="hint" id="styleApplyStatus" style="margin-top:0">No prompts yet — your style, reference and characters above will be used the moment prompts are generated.</span>
     </div>
   </section>
 
@@ -225,15 +305,24 @@ footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-
           <input type="range" id="targetLen" min="3" max="8" step="1" value="5">
         </label>
         <p class="hint">No image sits longer than this. A longer sentence is re-cut mid-line to a new angle on the same moment — never a frozen hold.</p>
-        <label class="f">Visual style
+        <label class="f" style="display:none">Visual style (chosen in the Niche style panel above)
           <select id="styleSel">
-            <option value="americana" selected>Cinematic Americana Realism — golden hour, lifelike</option>
-            <option value="documentary">Documentary photorealism — natural light, real places</option>
-            <option value="cartoon">2D cartoon story — flat colour, expressive characters</option>
-            <option value="illustration">Editorial illustration — painterly, minimal</option>
-            <option value="anime">Anime — clean lines, cinematic framing</option>
+            <option value="americana" selected>Cinematic Americana Realism</option>
+            <option value="cartoonflat">2D Cartoon Flat</option>
+            <option value="noir">Black &amp; White Noir</option>
+            <option value="ps2">PS2-Era 3D</option>
+            <option value="photocine">Photorealistic Cinematic</option>
+            <option value="anime">Anime</option>
+            <option value="pixar3d">3D Animation</option>
+            <option value="comic">Graphic Novel / Comic Book</option>
+            <option value="horror">Dark Horror Realism</option>
+            <option value="storybook">Painted Storybook</option>
+            <option value="documentary">Documentary Photorealism</option>
+            <option value="cartoon">2D Cartoon Story</option>
+            <option value="illustration">Editorial Illustration</option>
           </select>
         </label>
+        <p class="hint" style="margin-top:14px"><strong>Visual style is chosen above</strong> in the prominent “Niche visual style” panel — tap a style card there and every prompt updates. Reference &amp; character references are set there too.</p>
         <label class="f">Frame
           <select id="ratioSel">
             <option value="9:16" selected>9:16 vertical (Shorts / TikTok / Reels)</option>
@@ -306,6 +395,7 @@ footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-
       <div class="board-head">
         <div>
           <h3>Image prompts — one per transcript line</h3>
+          <div><span class="board-style-bar">Style: <span id="boardStyleName">Cinematic Americana Realism</span></span></div>
           <p id="boardSub">Nothing built yet. Upload audio first, break it into the numbered transcript, and your prompts will appear here in the exact same order — prompt number = transcript line number = image number.</p>
         </div>
         <div class="row" style="margin:0">
@@ -342,12 +432,21 @@ footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-
 var $ = function(id){ return document.getElementById(id); };
 
 var STYLES = {
-  americana:   { suffix: "photorealistic cinematic still, golden-hour small-town Americana, warm nostalgic grade, lifelike characters, natural skin texture, shallow depth of field, no cartoon styling, no plastic skin" },
-  documentary: { suffix: "documentary photograph, natural available light, real location, candid and unposed, fine grain, true-to-life colour" },
-  cartoon:     { suffix: "flat 2D cartoon illustration, bold clean shapes, bright solid colours, expressive characters, simple detailed background" },
-  illustration:{ suffix: "painterly editorial illustration, soft brushwork, muted considered palette, minimal composition, generous negative space" },
-  anime:       { suffix: "anime still, clean line art, cinematic framing, soft cel shading, detailed background, atmospheric light" }
+  americana:   { name:"Cinematic Americana Realism", desc:"Photorealistic golden-hour small-town Americana, warm nostalgic grade, lifelike characters — for family / life-story YouTube", suffix:"photorealistic cinematic still, golden-hour small-town Americana, warm nostalgic grade, lifelike characters, natural skin texture, shallow depth of field, no cartoon styling, no plastic skin, no oversaturated colours" },
+  cartoonflat: { name:"2D Cartoon Flat", desc:"Thick clean black outlines, flat colours, soft shading, expressive faces — for animated story / explainer channels", suffix:"flat 2D cartoon illustration, thick clean black outlines, flat colours, soft cel shading, expressive characters, clear readable background, no photorealism" },
+  noir:        { name:"Black & White Noir", desc:"High-contrast monochrome, dramatic shadows, venetian-blind light, film grain — for crime, betrayal & trial stories", suffix:"black and white noir, high-contrast monochrome, dramatic hard shadows, shafts of window light, film grain, 1940s detective mood, no colour" },
+  ps2:         { name:"PS2-Era 3D", desc:"Low-poly, flat shading, blurry low-res textures, hazy bloom & fog, CRT feel — for retro gaming / nostalgia stories", suffix:"PS2-era 3D game still (2000-2004), low-poly models, flat shading, blurry low-res textures with warping, muted washed-out tones, hazy bloom, thick distance fog, CRT scanlines and noise, stiff poses, fixed third-person game camera, no modern lighting, no photoreal detail" },
+  photocine:   { name:"Photorealistic Cinematic", desc:"Photoreal, cinematic lighting, shallow depth of field, anamorphic framing — for premium drama channels", suffix:"photorealistic cinematic film still, motivated cinematic lighting, shallow depth of field, anamorphic framing, natural skin texture, detailed real location, no cartoon styling" },
+  anime:       { name:"Anime", desc:"Clean line art, soft cel shading, cinematic framing, atmospheric light — for anime story channels", suffix:"anime still, clean line art, soft cel shading, cinematic framing, detailed background, atmospheric light, expressive eyes and posture" },
+  pixar3d:     { name:"3D Animation", desc:"Stylised 3D, soft global light, warm expressive characters — for family & kids story channels", suffix:"stylised 3D animation still, soft global illumination, warm subsurface skin, expressive stylised characters, detailed set, cinematic camera, no photorealism, no flat 2D" },
+  comic:       { name:"Graphic Novel / Comic Book", desc:"Bold ink, halftone shading, dramatic panel framing — for action & superhero-style stories", suffix:"graphic novel illustration, bold ink outlines, halftone shading, dramatic panel framing, strong silhouette, limited bold palette" },
+  horror:      { name:"Dark Horror Realism", desc:"Desaturated photoreal, harsh shadows, unsettling stillness — for horror / scary-job story channels", suffix:"dark horror photorealism, desaturated colour, harsh single-source light, deep shadows, unsettling stillness, fine grain, no gore, no cartoon styling" },
+  storybook:   { name:"Painted Storybook", desc:"Painterly, warm, hand-painted feel — for fables, faith & bedtime stories", suffix:"painterly storybook illustration, visible soft brushwork, warm considered palette, gentle light, minimal composition, generous negative space" },
+  documentary: { name:"Documentary Photorealism", desc:"Natural light, real places, candid — for true-story / documentary channels", suffix:"documentary photograph, natural available light, real location, candid and unposed, fine grain, true-to-life colour" },
+  cartoon:     { name:"2D Cartoon Story", desc:"Flat colour, bold shapes, expressive — classic story-time cartoon", suffix:"flat 2D cartoon illustration, bold clean shapes, bright solid colours, expressive characters, simple detailed background" },
+  illustration:{ name:"Editorial Illustration", desc:"Painterly, minimal, muted palette — for essay / commentary channels", suffix:"painterly editorial illustration, soft brushwork, muted considered palette, minimal composition, generous negative space" }
 };
+var NICHE_ORDER = ["americana","cartoonflat","noir","ps2","photocine","anime","pixar3d","comic","horror","storybook"];
 
 var state = {
   audioBuffer: null, audioName: "", duration: 0,
@@ -359,7 +458,8 @@ var state = {
   words: [],         // transcribed words {text,start,end} from the audio itself
   timingType: "",    // "true word timestamps" | "per-chunk estimation"
   sourceMode: "",    // tx | forced | anchor | script | audio
-  txBusy: false
+  txBusy: false,
+  referenceDesc: "", referenceImageName: "", characters: []
 };
 
 /* ---------- speech models (all free & open-source, run in-browser) ---------- */
@@ -573,11 +673,70 @@ function paceFor(dur, words){
   if(wps > 3.1) return { label: "Fast · " + dur.toFixed(1) + "s", cls: "pace-fast" };
   return { label: "Natural · " + dur.toFixed(1) + "s", cls: "" };
 }
+function collectCharacters(){
+  // Sync from DOM cards if present, else fall back to state
+  var cards = document.querySelectorAll(".char-card");
+  if(cards.length){
+    var out = [];
+    cards.forEach(function(c){
+      function v(sel){ var el=c.querySelector(sel); return el?el.value.trim():""; }
+      var ch = { name:v(".c-name"), age:v(".c-age"), look:v(".c-look"), hair:v(".c-hair"), outfit:v(".c-outfit"), features:v(".c-features"), imageName:c.getAttribute("data-img")||"" };
+      if(ch.name||ch.look||ch.hair||ch.outfit) out.push(ch);
+    });
+    state.characters = out;
+  }
+  return state.characters || [];
+}
+function charDesc(ch, full){
+  var bits = [];
+  if(ch.name) bits.push(ch.name);
+  if(ch.age) bits.push(ch.age);
+  if(ch.look) bits.push(ch.look);
+  if(ch.hair) bits.push(ch.hair);
+  if(ch.outfit) bits.push("wearing " + ch.outfit);
+  if(full && ch.features) bits.push(ch.features);
+  if(ch.imageName) bits.push("match their uploaded character sheet “" + ch.imageName + "” exactly — same face, hair and outfit in every image");
+  return bits.join(", ");
+}
+function creativeBeat(line){
+  var low = " " + line.toLowerCase() + " ";
+  function has(arr){ for(var i=0;i<arr.length;i++){ if(low.indexOf(arr[i])>=0) return arr[i]; } return ""; }
+  var obj = has(["envelope","mortgage","credit card","bills","bill ","ring","wedding photo","receipt","pawn shop","bank app","savings","pie","plates","chair","door","car ","house","box","boxes","phone","table","pen","paper","letter","ice sculpture","dress"]);
+  if(obj) return { focus:"Foreground the " + obj.trim() + " — it is the object this line is really about; hands, eyes and light all lead to it", emotion:"tension carried in the hands and the pause before anyone speaks" };
+  if(has(["heart drops","feel sick","you feel","scared","afraid","cried","cry","shaking","shakes","silence","nobody moves","freezes","stares","covers her mouth","covers his mouth"])) return { focus:"Reaction close-up — do not show the event, show the face it lands on", emotion:"the exact second the feeling hits: parted lips, held breath, eyes not blinking" };
+  if(line.indexOf('"')>=0 || has([" says"," said"," asks"," asked"," answers","whisper"])) return { focus:"Dialogue moment caught mid-line — speaker leaning in, listener visibly reacting in the same frame", emotion:"what is unsaid matters more than what is said; leave charged space between them" };
+  if(has(["stand","walk","drive","goes","comes","open","grab","slide","slid","pull","push","pick","put ","sit","look","turn","stop","touch","type","delete","bring","show","go back","comes out"])) return { focus:"Action frozen at its most telling instant — mid-movement, not posed, not finished", emotion:"body language tells the story before any face does" };
+  if(has(["never","always","because","different","only one","the only","no program","there was no"])) return { focus:"Turning-point frame — compose it so the unfairness / revelation is visible in one glance: who has, who does not; who knew, who did not", emotion:"quiet realisation dawning, not melodrama" };
+  if(has(["money","dollars","$","pay","debt","rent","job","work","wedding","forty thousand","eight hundred"])) return { focus:"Make the money visible and concrete — the amount, the paper, the thing it bought — never abstract", emotion:"pride and shame in the same frame" };
+  return { focus:"Show, don't summarise — pick the one physical detail in this line (a hand, a doorway, an empty chair, a light left on) and build the whole image around it", emotion:"a lived-in, specific moment, not a generic illustration of the sentence" };
+}
 function makePrompt(line, styleKey, ratio){
-  var core = line.replace(/\s+/g," ").replace(/[\.]+$/,"").trim();
+  var core = (line||"").replace(/\s+/g," ").trim();
   if(core) core = core.charAt(0).toUpperCase() + core.slice(1);
   var st = STYLES[styleKey] || STYLES.americana;
-  return "Scene showing: " + core + " — " + st.suffix + ", " + ratio + " frame";
+  var beat = creativeBeat(core);
+  var parts = [];
+  parts.push("One frozen, story-explaining moment for this exact line: “" + core.replace(/[.]+$/,"") + ".” " + beat.focus + " — " + beat.emotion + ". The image must make a viewer who never heard the audio understand what just happened and why it matters (the emotion, the action, the turning point, the subtext), not just illustrate the words literally");
+  var chars = collectCharacters();
+  var low = (" " + core.toLowerCase() + " ");
+  var matched = chars.filter(function(ch){ return ch.name && low.indexOf(" " + ch.name.toLowerCase().replace(/^(mom|dad|mother|father)$/,"$1") )>=0 || (ch.name && low.indexOf(ch.name.toLowerCase())>=0); });
+  // Also match common roles
+  if(!matched.length && chars.length && /\b(mom|mother|dad|father|sister|brother)\b/i.test(core)){
+    var role = core.match(/\b(mom|mother|dad|father|sister|brother)\b/i)[0].toLowerCase();
+    matched = chars.filter(function(ch){ return ch.name.toLowerCase().indexOf(role)>=0 || (role==="mom"&&/mother/.test(ch.name.toLowerCase())) || (role==="mother"&&/mom/.test(ch.name.toLowerCase())); });
+  }
+  if(matched.length){
+    parts.push("Featuring " + matched.map(function(ch){ return charDesc(ch, true); }).join("; ") + " — same face, same hair, same outfit as in every other image, never redesign them");
+  } else if(chars.length){
+    parts.push("Keep every recurring character consistent with these character references: " + chars.map(function(ch){ return charDesc(ch, false); }).join("; ") + " — same faces, hair and outfits throughout the whole story");
+  }
+  var refDesc = ($("refDesc") && $("refDesc").value.trim()) || state.referenceDesc || "";
+  state.referenceDesc = refDesc;
+  if(refDesc) parts.push("Stay true to the story reference: " + refDesc);
+  if(state.referenceImageName) parts.push("Match the uploaded story reference image (“" + state.referenceImageName + "”) for setting, palette, wardrobe and likeness");
+  parts.push("Style — " + st.name + ": " + st.suffix);
+  parts.push(ratio + " frame, one image only, no text, no captions, no watermark, no split panels");
+  return parts.join(". ");
 }
 
 /* ---------- transcription engine (Transformers.js / ONNX, in-browser) ---------- */
@@ -1410,7 +1569,7 @@ function drawWave(){
 function renderBoard(){
   var board = $("board");
   if(!state.scenes.length){ return; }
-  $("boardSub").textContent = state.scenes.length + " prompts for " + state.scenes.length + " transcript lines — prompt 1 = line 1 = image 1, all the way to " + state.scenes.length + ". Edit any prompt before you copy it — the numbering never changes.";
+  $("boardSub").textContent = "Style: " + (STYLES[currentStyleKey()]||STYLES.americana).name + " — baked into every prompt below. " + state.scenes.length + " prompts for " + state.scenes.length + " transcript lines — prompt 1 = line 1 = image 1, all the way to " + state.scenes.length + ". Edit any prompt before you copy it — the numbering never changes.";
   board.innerHTML = "";
   state.scenes.forEach(function(s, idx){
     var dur = s.end - s.start;
@@ -1516,7 +1675,13 @@ function promptsText(){
   return state.scenes.map(function(s){ return s.n + ". " + s.prompt; }).join("\n\n");
 }
 function storyboardMd(){
-  var lines = ["# Auto-Story", "", "Audio: " + (state.audioName || "—") + " · Duration: " + (state.duration ? fmtShort(state.duration) : "estimated") + " · Transcript lines: " + state.scenes.length + " · Images to generate: " + state.scenes.length, "", "## Numbered transcript — one line per beat, one image per line", ""];
+  var _st = STYLES[$("styleSel").value] || STYLES.americana;
+  var _chars = collectCharacters();
+  var lines = ["# Auto-Story", "", "Audio: " + (state.audioName || "—") + " · Duration: " + (state.duration ? fmtShort(state.duration) : "estimated") + " · Transcript lines: " + state.scenes.length + " · Images to generate: " + state.scenes.length, "", "Style: " + _st.name + " — " + _st.suffix, ""];
+  if(state.referenceDesc) lines.push("Story reference: " + state.referenceDesc, "");
+  if(state.referenceImageName) lines.push("Story reference image: " + state.referenceImageName, "");
+  if(_chars.length){ lines.push("## Character references — keep consistent in every image", ""); _chars.forEach(function(ch){ lines.push("- " + charDesc(ch, true)); }); lines.push(""); }
+  lines.push("## Numbered transcript — one line per beat, one image per line", "");
   state.scenes.forEach(function(s){ lines.push(s.n + ". " + s.line); });
   lines.push("", "## Image prompts — numbered to match the transcript", "");
   state.scenes.forEach(function(s){
@@ -1530,6 +1695,82 @@ function storyboardMd(){
     lines.push("");
   });
   return lines.join("\n");
+}
+
+
+/* ---------- niche style picker + references + characters ---------- */
+function currentStyleKey(){ return $("styleSel") ? $("styleSel").value : "americana"; }
+function updateBoardStyle(){
+  var st = STYLES[currentStyleKey()] || STYLES.americana;
+  var a=$("selectedStyleName"); if(a) a.textContent = st.name;
+  var b=$("boardStyleName"); if(b) b.textContent = st.name;
+  var c=$("styleSuffixPreview"); if(c) c.innerHTML = "<strong>Baked into every prompt:</strong> “Style — " + st.name + ": " + st.suffix + "”";
+  var step=$("stepStyle"); if(step) step.classList.add("on");
+}
+function regenAllPrompts(reason){
+  collectCharacters();
+  if(!state.scenes.length){ var s=$("styleApplyStatus"); if(s) s.textContent = "Style, reference and characters saved — they will be used the moment prompts are generated."; updateBoardStyle(); return; }
+  var sk=currentStyleKey(), ratio=$("ratioSel").value;
+  state.scenes.forEach(function(s){ if(s.line && s.line.indexOf("(no script")!==0) s.prompt = makePrompt(s.line, sk, ratio); });
+  renderBoard(); updateBoardStyle();
+  var s2=$("styleApplyStatus"); if(s2) s2.textContent = "Updated " + state.scenes.length + " prompts — " + (STYLES[sk].name) + (reason ? " · " + reason : "") + ".";
+  toast(state.scenes.length + " prompts updated — " + STYLES[sk].name);
+}
+function selectNiche(key, silent){
+  if(!STYLES[key]) return;
+  if($("styleSel")) $("styleSel").value = key;
+  document.querySelectorAll(".style-card").forEach(function(el){ el.classList.toggle("active", el.getAttribute("data-key")===key); el.setAttribute("aria-checked", el.getAttribute("data-key")===key ? "true":"false"); });
+  updateBoardStyle();
+  if(!silent) regenAllPrompts("style changed");
+}
+function renderStyleGrid(){
+  var grid=$("styleGrid"); if(!grid) return;
+  grid.innerHTML="";
+  NICHE_ORDER.forEach(function(key){
+    var st=STYLES[key];
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="style-card"+(key===currentStyleKey()?" active":""); btn.setAttribute("data-key",key); btn.setAttribute("role","radio"); btn.setAttribute("aria-checked", key===currentStyleKey()?"true":"false");
+    btn.innerHTML="<strong></strong><span></span><em>Tap to use this style</em>";
+    btn.querySelector("strong").textContent=st.name;
+    btn.querySelector("span").textContent=st.desc;
+    btn.addEventListener("click", function(){ selectNiche(key); });
+    grid.appendChild(btn);
+  });
+  updateBoardStyle();
+}
+function addCharacterCard(data){
+  data=data||{};
+  var list=$("charList"); if(!list) return null;
+  var card=document.createElement("div"); card.className="char-card"; card.setAttribute("data-img", data.imageName||"");
+  card.innerHTML='<div class="char-card-head"><b>Character</b><button class="btn small" type="button" data-remove>Remove</button></div>'
+    +'<div class="char-grid">'
+    +'<input class="c-name" type="text" placeholder="Name — as the story says it (e.g. Mom, Kayla)">'
+    +'<input class="c-age" type="text" placeholder="Age (e.g. 29, early 60s)">'
+    +'<input class="c-look" type="text" placeholder="Look / face / build">'
+    +'<input class="c-hair" type="text" placeholder="Hair (colour, style, length)">'
+    +'<input class="c-outfit full" type="text" placeholder="Outfit — same in every image (e.g. red sweater, cream apron)">'
+    +'<input class="c-features full" type="text" placeholder="Distinctive features (glasses, moustache, scar, jewellery…)">'
+    +'</div>'
+    +'<div class="row" style="margin-top:8px"><label class="btn small" style="cursor:pointer">Upload character sheet / photo<input type="file" accept="image/*" hidden data-char-file></label><span class="hint" data-img-name style="margin-top:0"></span></div>'
+    +'<img class="char-thumb" alt="Character reference preview">';
+  if(data.name) card.querySelector(".c-name").value=data.name;
+  if(data.age) card.querySelector(".c-age").value=data.age;
+  if(data.look) card.querySelector(".c-look").value=data.look;
+  if(data.hair) card.querySelector(".c-hair").value=data.hair;
+  if(data.outfit) card.querySelector(".c-outfit").value=data.outfit;
+  if(data.features) card.querySelector(".c-features").value=data.features;
+  card.querySelector("[data-remove]").addEventListener("click", function(){ card.remove(); collectCharacters(); regenAllPrompts("character removed"); });
+  card.querySelectorAll("input[type=text]").forEach(function(inp){ inp.addEventListener("input", function(){ collectCharacters(); }); inp.addEventListener("change", function(){ regenAllPrompts("characters updated"); }); });
+  var fileInp=card.querySelector("[data-char-file]");
+  fileInp.addEventListener("change", function(e){
+    var f=e.target.files[0]; if(!f) return;
+    card.setAttribute("data-img", f.name);
+    card.querySelector("[data-img-name]").textContent=f.name;
+    var rd=new FileReader(); rd.onload=function(){ var im=card.querySelector(".char-thumb"); im.src=rd.result; im.classList.add("show"); }; rd.readAsDataURL(f);
+    collectCharacters(); regenAllPrompts("character sheet added for " + (card.querySelector(".c-name").value||"character"));
+  });
+  list.appendChild(card);
+  return card;
 }
 
 /* ---------- wire up ---------- */
@@ -1632,6 +1873,16 @@ $("wave").addEventListener("click", function(e){
 });
 window.addEventListener("resize", drawWave);
 
+renderStyleGrid();
+if($("charList") && !$("charList").children.length) addCharacterCard({});
+var addBtn=$("addCharBtn"); if(addBtn) addBtn.addEventListener("click", function(){ addCharacterCard({}); toast("Character added — fill in their look, then Apply"); });
+var demoChars=$("addDemoCharsBtn"); if(demoChars) demoChars.addEventListener("click", function(){ $("charList").innerHTML=""; addCharacterCard({name:"Mom",look:"warm, tired face",outfit:"red sweater and cream apron"}); addCharacterCard({name:"Dad",age:"61",look:"glasses, moustache",outfit:"plaid shirt"}); addCharacterCard({name:"Kayla",age:"29",outfit:"old sweatpants at home"}); collectCharacters(); regenAllPrompts("example characters added — edit them to match your story"); });
+var applyBtn=$("applyStyleRefsBtn"); if(applyBtn) applyBtn.addEventListener("click", function(){ regenAllPrompts("applied"); });
+var refDescEl=$("refDesc"); if(refDescEl) refDescEl.addEventListener("change", function(){ state.referenceDesc=refDescEl.value.trim(); regenAllPrompts("reference updated"); });
+var refInput=$("refImageInput");
+if(refInput) refInput.addEventListener("change", function(e){ var f=e.target.files[0]; if(!f) return; state.referenceImageName=f.name; $("refImageName").textContent="Reference image: "+f.name+" — prompts will say to match it."; var rd=new FileReader(); rd.onload=function(){ $("refPreview").src=rd.result; $("refPreviewWrap").classList.add("show"); }; rd.readAsDataURL(f); regenAllPrompts("reference image added"); });
+var refDrop=$("refDrop"); if(refDrop){ refDrop.addEventListener("click", function(){ refInput.click(); }); refDrop.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); refInput.click(); } }); }
+if($("styleSel")) $("styleSel").addEventListener("change", function(){ selectNiche(this.value, true); updateBoardStyle(); });
 updateStats(); drawWave(); markSteps();
 })();
 </script>
