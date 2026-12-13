@@ -1,0 +1,1486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Auto-Story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f4f5; --surface:#ffffff; --surface2:#f7f7f8; --ink:#0a0a0b; --muted:#71717a; --muted2:#a1a1aa;
+  --line:#e7e7ea; --accent:#6c4cf1; --accent-ink:#fff; --accent-soft:#f0edfe;
+  --teal:#0bb99b; --amber:#e8930c; --red:#e5484d;
+  --radius:24px; --radius-sm:16px;
+  --shadow:none;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#08080a; --surface:#121214; --surface2:#1a1a1d; --ink:#fafafa; --muted:#a1a1aa; --muted2:#63636b;
+    --line:#232327; --accent:#8f7dff; --accent-soft:#221a45; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Manrope",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));-webkit-font-smoothing:antialiased}
+button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+a{color:var(--accent)}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 22px 64px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:2px 2px 26px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.mark svg{width:20px;height:20px}
+.brand h1{font-size:18px;line-height:1;margin:0;font-weight:800;letter-spacing:-.02em}
+.brand p{margin:3px 0 0;font-size:12.5px;color:var(--muted);font-weight:600}
+.pill{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--ink)}
+.hero{padding:10px 2px 30px;max-width:820px}
+.hero h2{font-size:clamp(32px,5vw,52px);line-height:1.02;letter-spacing:-.035em;margin:0;font-weight:800}
+.hero h2 em{font-style:normal;color:var(--accent)}
+.hero p{margin:14px 0 0;font-size:15.5px;line-height:1.6;color:var(--muted);max-width:600px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.step{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 7px;font-size:12.5px;font-weight:700}
+.step i{width:22px;height:22px;border-radius:50%;background:var(--surface2);display:grid;place-items:center;font-style:normal;font-family:"JetBrains Mono",monospace;font-size:11px}
+.step.on i{background:var(--accent);color:#fff}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+@media(max-width:920px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.card + .card{margin-top:16px}
+.card h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.card h3 .n{font-family:"JetBrains Mono",monospace;font-size:11px;background:var(--ink);color:var(--bg);width:22px;height:22px;border-radius:7px;display:grid;place-items:center;letter-spacing:0}
+.drop{margin-top:14px;border:1.5px dashed var(--line);border-radius:var(--radius-sm);background:var(--surface2);padding:18px 14px;text-align:center;cursor:pointer;transition:border-color .15s, background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop strong{display:block;font-size:14px}
+.drop span{display:block;margin-top:4px;font-size:12.5px;color:var(--muted);line-height:1.45}
+.drop input{display:none}
+.filemeta{display:none;margin-top:12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12.5px}
+.filemeta.show{display:block}
+.filemeta b{display:block;font-size:13px;word-break:break-all}
+.filemeta span{color:var(--muted);font-family:"JetBrains Mono",monospace;font-size:11.5px}
+audio{width:100%;margin-top:12px;height:40px}
+textarea{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface2);color:var(--ink);padding:12px;font:inherit;font-size:13.5px;line-height:1.55;min-height:170px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:38px}
+.btn:hover{border-color:var(--muted2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.small{padding:6px 11px;min-height:34px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+label.f{display:block;margin-top:14px;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.5;padding-bottom:5px;overflow:visible}
+label.f:first-of-type{margin-top:16px}
+label.f output{float:right;font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--accent);margin-top:6px}
+select{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);color:var(--ink);padding:9px 10px;font:inherit;font-size:13.5px;font-weight:600}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin-top:8px}
+.maincol{min-width:0}
+.rhythm-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rhythm-head h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.rhythm-head p{margin:4px 0 0;font-size:13px;color:var(--muted);line-height:1.5}
+#waveWrap{margin-top:16px;background:#050507;border-radius:20px;padding:20px 16px 10px;position:relative;overflow:hidden}
+canvas#wave{width:100%;height:118px;display:block}
+.wave-foot{display:flex;justify-content:space-between;font-family:"JetBrains Mono",monospace;font-size:11px;color:#8b93a8;padding:6px 2px 2px}
+.playrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.timecode{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:8px 12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:20px;letter-spacing:-.02em;line-height:1}
+.stat span{display:block;margin-top:5px;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted);font-weight:600}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+.board-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:22px 2px 12px}
+.board-head h3{margin:0;font-size:19px;letter-spacing:-.02em}
+.board-head p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted);background:var(--surface)}
+.empty strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+.empty p{margin:0 auto;font-size:13.5px;line-height:1.55;max-width:480px}
+.scene{display:grid;grid-template-columns:64px 1fr;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+.scene.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.scene .num{font-family:"JetBrains Mono",monospace;font-weight:600;font-size:15px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;height:52px;display:grid;place-items:center}
+.scene.active .num{background:var(--accent);color:#fff;border-color:var(--accent)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;border-radius:999px;padding:5px 9px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.chip.pace-fast{color:#b45309;border-color:#f3d9ae;background:#fdf3e0}
+.chip.pace-hold{color:#6c4cf1;border-color:#d9d0ff;background:var(--accent-soft)}
+.chip.energy{color:#0a7d67;border-color:#bfe9df;background:#e8f8f4}
+@media(prefers-color-scheme:dark){.chip.pace-fast{background:#2c2108}.chip.energy{background:#0b2a24}}
+.scriptline{font-size:15px;line-height:1.55;font-weight:600;margin:10px 0 0}
+.shot{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.5}
+.shot b{color:var(--ink)}
+.promptbox{margin-top:12px;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.promptbox label{font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.promptbox textarea{border:0;background:transparent;padding:8px 0 0;margin:0;min-height:64px;font-size:13px}
+.promptbox textarea:focus{outline:none}
+.scene-actions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}
+details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+details.more summary{cursor:pointer;font-weight:700;font-size:13px;padding:6px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 18px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{margin-top:28px;font-size:12.5px;color:var(--muted);line-height:1.6;text-align:center}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h2l2-7 3 14 3-10 2 3h6"/></svg></div>
+      <div><h1>Auto-Story</h1><p>Audio first. One beat, one image.</p></div>
+    </div>
+    <div class="pill">Repo · <b>auto-story</b></div>
+  </div>
+
+  <section class="hero">
+    <h2>Upload the audio first.<br>It breaks into a <em>numbered transcript.</em></h2>
+    <p>Auto-Story transcribes your voiceover in the browser — a free open-source speech model (Whisper) listens to the audio itself and writes out what was said, word by word, with timestamps. Then it cuts creatively on the rhythm: each image lands on the exact sentence, action or object being spoken about, and no image holds longer than its beat. 1, 2, 3… one line per cut. 210 lines = 210 images to generate.</p>
+    <div class="steps" id="steps">
+      <span class="step" data-step="1"><i>1</i> Upload audio first</span>
+      <span class="step" data-step="2"><i>2</i> Transcribe the audio</span>
+      <span class="step" data-step="3"><i>3</i> See image count</span>
+      <span class="step" data-step="4"><i>4</i> Image prompts</span>
+    </div>
+    <div id="countBanner" style="display:none;margin-top:18px;background:var(--ink);color:var(--bg);border-radius:16px;padding:16px 18px;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;font-weight:800">You need to generate</div><div style="font-size:28px;line-height:1;font-weight:800;letter-spacing:-.02em;margin-top:4px"><span id="countBannerNum">0</span> images</div></div>
+      <div style="font-size:13.5px;line-height:1.5;opacity:.9;max-width:420px"><span id="countBannerText">0 transcript lines = 0 images. One prompt per line, in order.</span></div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- LEFT -->
+    <aside>
+      <div class="card" style="border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)">
+        <h3><span class="n">01</span> Step 1 — Upload audio first</h3>
+        <div class="drop" id="audioDrop" role="button" tabindex="0" aria-label="Choose voiceover file">
+          <strong>Drop your audio here first, or tap to choose</strong>
+          <span>MP3, WAV, M4A — this audio is transcribed in Step 2.</span>
+        </div>
+        <input type="file" id="audioInput" accept="audio/*" hidden>
+        <div class="filemeta" id="audioMeta"><b id="audioName"></b><span id="audioInfo"></span></div>
+        <audio id="player" controls preload="metadata" style="display:none"></audio>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">02</span> Step 2 — Transcribe the audio</h3>
+        <p class="hint" style="margin-top:8px">The transcript is generated <strong>from the audio itself</strong> — nothing to paste first. A free open-source Whisper model runs entirely in this browser tab and returns word timestamps.</p>
+        <label class="f">Speech model
+          <select id="modelSel">
+            <option value="moonshine-tiny" selected>Moonshine Tiny — fastest on a laptop CPU</option>
+            <option value="moonshine-base">Moonshine Base — fast, more accurate</option>
+            <option value="whisper-tiny">Whisper Tiny .en — true word timestamps</option>
+            <option value="whisper-base">Whisper Base .en — accurate, true word timestamps</option>
+            <option value="distil-small">Distil-Whisper Small .en — fast Whisper, close accuracy</option>
+            <option value="parakeet">NVIDIA Parakeet TDT 0.6B v3 — WebGPU experimental</option>
+          </select>
+        </label>
+        <p class="hint" id="modelInfo"></p>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="loadModelBtn" type="button" style="flex:1;justify-content:center">Download &amp; install model — one time</button>
+          <button class="btn" id="importModelBtn" type="button" style="flex:1;justify-content:center" aria-expanded="false" aria-controls="importPanel">Import model files</button>
+        </div>
+        <div id="importPanel" style="display:none;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px">
+          <p class="hint" style="margin-top:0">Already have the model on this device? Import it for the model picked above — no download needed. Use the whole model folder, or pick its individual files. The files are checked against the picked model, seeded into the browser cache the transcription engine reads from, and the engine is built from them — only then is the model marked installed. If the files cannot be run, nothing is marked installed and the reason is shown here.</p>
+          <div class="row" style="margin-top:8px">
+            <label class="btn small" style="cursor:pointer;flex:1;justify-content:center">Import folder<input type="file" id="importFolderInput" hidden></label>
+            <label class="btn small" style="cursor:pointer;flex:1;justify-content:center">Import .json / .onnx files<input type="file" id="importFilesInput" accept=".json,.onnx,.txt,.bin" multiple hidden></label>
+          </div>
+          <p class="hint" id="importHint">Pick the folder (for example <span style="font-family:'JetBrains Mono',monospace">whisper-tiny.en</span>) or the individual <span style="font-family:'JetBrains Mono',monospace">.json</span> and <span style="font-family:'JetBrains Mono',monospace">.onnx</span> files inside it — including <span style="font-family:'JetBrains Mono',monospace">config.json</span> if you have it, so the model family can be checked.</p>
+          <p class="hint" id="importStatus" role="status" style="display:none;font-weight:700"></p>
+        </div>
+        <div id="txProgressWrap" style="display:none;margin-top:12px;background:var(--surface2);border-radius:999px;height:10px;overflow:hidden"><div id="txProgress" style="height:100%;width:0%;background:var(--accent);border-radius:999px;transition:width .2s"></div></div>
+        <p class="hint" id="txStatus">Model not installed yet. It downloads once, is cached by your browser, then works without re-downloading.</p>
+        <div class="row" style="margin-top:6px">
+          <button class="btn primary" id="transcribeBtn" type="button" style="flex:1;justify-content:center" disabled>Transcribe audio → numbered transcript</button>
+        </div>
+        <p class="hint" id="scriptMeta">Upload audio in Step 1 to enable transcription.</p>
+        <details class="more">
+          <summary>Optional — check / correct with your script</summary>
+          <p class="hint">Never required, and never the source. Only use this after transcription, to fix a name or word the model misheard. Applying it re-aligns your corrected lines to the audio’s word timestamps.</p>
+          <label class="f">Alignment mode
+            <select id="alignModeSel">
+              <option value="forced" selected>Forced alignment — script is the truth, only timing is found</option>
+              <option value="anchor">Anchor by position — for paraphrased reads that drift from the script</option>
+            </select>
+          </label>
+          <textarea id="scriptInput" placeholder="Optional correction text — paste your script here only if you want to check the transcript against it…"></textarea>
+          <div class="row">
+            <label class="btn small" style="cursor:pointer">Upload .txt / .md<input type="file" id="scriptFile" accept=".txt,.md,text/plain" hidden></label>
+            <button class="btn small" id="demoBtn" type="button">Load demo lines</button>
+            <button class="btn small" id="clearScriptBtn" type="button">Clear</button>
+            <button class="btn small" id="applyCorrectionBtn" type="button">Apply as correction</button>
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3><span class="n">03</span> Step 3 — Creative cuts &amp; prompts</h3>
+        <label class="f">Pause sensitivity <output id="sensOut">55</output>
+          <input type="range" id="sens" min="0" max="100" value="55">
+        </label>
+        <p class="hint">Higher = quieter gaps count as breaths, so you get more, shorter cuts.</p>
+        <label class="f">Maximum hold per image <output id="lenOut">5s</output>
+          <input type="range" id="targetLen" min="3" max="8" step="1" value="5">
+        </label>
+        <p class="hint">No image sits longer than this. A longer sentence is re-cut mid-line to a new angle on the same moment — never a frozen hold.</p>
+        <label class="f">Visual style
+          <select id="styleSel">
+            <option value="americana" selected>Cinematic Americana Realism — golden hour, lifelike</option>
+            <option value="documentary">Documentary photorealism — natural light, real places</option>
+            <option value="cartoon">2D cartoon story — flat colour, expressive characters</option>
+            <option value="illustration">Editorial illustration — painterly, minimal</option>
+            <option value="anime">Anime — clean lines, cinematic framing</option>
+          </select>
+        </label>
+        <label class="f">Frame
+          <select id="ratioSel">
+            <option value="9:16" selected>9:16 vertical (Shorts / TikTok / Reels)</option>
+            <option value="16:9">16:9 landscape (YouTube)</option>
+            <option value="1:1">1:1 square</option>
+            <option value="4:5">4:5 portrait</option>
+          </select>
+        </label>
+        <div class="row" style="margin-top:16px">
+          <button class="btn primary" id="buildBtn" type="button" style="flex:1;justify-content:center">Re-cut from transcript →</button>
+        </div>
+        <p class="hint" id="buildStatus">Upload audio first, transcribe it in Step 2 — the numbered transcript and your exact image count appear up front.</p>
+      </div>
+    </aside>
+
+    <!-- RIGHT -->
+    <div class="maincol">
+      <div class="card">
+        <div class="rhythm-head">
+          <div>
+            <h3>Rhythm map</h3>
+            <p>Each cut = one line = one image.</p>
+          </div>
+          <span class="timecode" id="playTc">00:00.0 / 00:00.0</span>
+        </div>
+        <div id="waveWrap">
+          <canvas id="wave" width="900" height="118" aria-label="Voiceover waveform with scene cuts"></canvas>
+          <div class="wave-foot"><span>START</span><span id="waveMid"></span><span>END</span></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#8f7dff"></i>Voice energy</span>
+          <span><i style="background:#2b3350"></i>Pause / breath</span>
+          <span><i style="background:#0bb99b"></i>Scene cut</span>
+          <span><i style="background:#e8930c"></i>Playhead</span>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="stDur">—</b><span>Duration</span></div>
+          <div class="stat"><b id="stPauses">—</b><span>Breaths found</span></div>
+          <div class="stat"><b id="stPace">—</b><span>Speaking pace</span></div>
+          <div class="stat" style="border-color:var(--accent);background:var(--accent-soft)"><b id="stScenes">—</b><span>Transcript lines = Images</span></div>
+        </div>
+        <div class="playrow">
+          <button class="btn dark" id="playBtn" type="button">▶ Play synced preview</button>
+          <button class="btn" id="replayBtn" type="button">↺ From start</button>
+        </div>
+      </div>
+
+      <!-- TRANSCRIPT — the core output -->
+      <div id="transcriptSection" style="display:none;margin-top:22px">
+        <div class="board-head" style="margin-top:0">
+          <div>
+            <h3>Transcript — numbered, one line per beat</h3>
+            <p id="transcriptSub">Each line below is one beat from the audio. That line count is your image count.</p>
+          </div>
+          <div class="row" style="margin:0">
+            <button class="btn small" id="copyTranscriptBtn" type="button">Copy transcript</button>
+            <button class="btn small" id="dlTranscriptBtn" type="button">Download transcript .txt</button>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden">
+          <div style="background:var(--ink);color:var(--bg);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <strong style="font-size:15px"><span id="transcriptCountBig">0</span> lines = <span id="transcriptImagesBig">0</span> images to generate</strong>
+            <span style="font-size:12.5px;opacity:.85">1 line → 1 image prompt → 1 image</span>
+          </div>
+          <ol id="transcriptList" style="margin:0;padding:18px 18px 18px 22px;font-size:14.5px;line-height:1.65;max-height:520px;overflow:auto"></ol>
+        </div>
+        <p class="hint" style="margin-top:8px">Use this numbered list to get your prompts below — prompt 1 matches line 1, prompt 2 matches line 2, all the way through. If this says 210, you generate 210 images.</p>
+      </div>
+
+      <div class="board-head">
+        <div>
+          <h3>Image prompts — one per transcript line</h3>
+          <p id="boardSub">Nothing built yet. Upload audio first, break it into the numbered transcript, and your prompts will appear here in the exact same order — prompt number = transcript line number = image number.</p>
+        </div>
+        <div class="row" style="margin:0">
+          <button class="btn small" id="copyAllBtn" type="button" disabled>Copy all prompts</button>
+          <button class="btn small" id="dlTxtBtn" type="button" disabled>Download prompts .txt</button>
+          <button class="btn small" id="dlMdBtn" type="button" disabled>Download Auto-Story .md</button>
+        </div>
+      </div>
+
+      <div id="board">
+        <div class="empty">
+          <strong>Start with the audio</strong>
+          <p>Upload it, transcribe it, and the numbered transcript appears here — one prompt per line.</p>
+        </div>
+      </div>
+
+      <details class="more">
+        <summary>How it works</summary>
+        <p class="hint" style="font-size:13px">
+          Audio first. A free open-source speech model runs in your browser (Transformers.js / ONNX engine, model downloaded once and cached — offline after install, nothing uploaded) and transcribes the audio itself, with word timestamps where the model provides them. Cuts are creative, not just on breaths: a cut lands where a new sentence, action, object or dialogue turn is spoken, so the image explains exactly what is being said at that second. Holds are capped — a long line is re-cut to a new angle instead of sitting frozen, and a dramatic pause gets a reaction or detail cut. The optional script is never the source: in forced-alignment mode it is treated as the truth and only its timing is found against the transcribed words; anchor-by-position is the fallback when the read drifts from the script. If a model fails, you get its real error message and your existing transcript and prompts are kept.
+        </p>
+      </details>
+    </div>
+  </div>
+
+  <footer>Auto-Story · audio first · one line, one image</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+var STYLES = {
+  americana:   { suffix: "photorealistic cinematic still, golden-hour small-town Americana, warm nostalgic grade, lifelike characters, natural skin texture, shallow depth of field, no cartoon styling, no plastic skin" },
+  documentary: { suffix: "documentary photograph, natural available light, real location, candid and unposed, fine grain, true-to-life colour" },
+  cartoon:     { suffix: "flat 2D cartoon illustration, bold clean shapes, bright solid colours, expressive characters, simple detailed background" },
+  illustration:{ suffix: "painterly editorial illustration, soft brushwork, muted considered palette, minimal composition, generous negative space" },
+  anime:       { suffix: "anime still, clean line art, cinematic framing, soft cel shading, detailed background, atmospheric light" }
+};
+
+var state = {
+  audioBuffer: null, audioName: "", duration: 0,
+  energy: [],        // RMS per 100ms
+  peak: 0,
+  pauses: [],        // {start,end,mid}
+  scenes: [],        // {n,line,start,end,prompt}
+  objectUrl: null,
+  words: [],         // transcribed words {text,start,end} from the audio itself
+  timingType: "",    // "true word timestamps" | "per-chunk estimation"
+  sourceMode: "",    // tx | forced | anchor | script | audio
+  txBusy: false
+};
+
+/* ---------- speech models (all free & open-source, run in-browser) ---------- */
+var MODELS = {
+  "moonshine-tiny": { hf: "onnx-community/moonshine-tiny-ONNX", name: "Moonshine Tiny", family: "moonshine", familyLabel: "Moonshine", timing: "Per-chunk timestamps — word times estimated by position inside each chunk", timingShort: "per-chunk estimation", size: "~30 MB download, one time", source: "github.com/moonshine-ai/moonshine · MIT", device: "wasm", dtype: "q8" },
+  "moonshine-base": { hf: "onnx-community/moonshine-base-ONNX", name: "Moonshine Base", family: "moonshine", familyLabel: "Moonshine", timing: "Per-chunk timestamps — word times estimated by position inside each chunk", timingShort: "per-chunk estimation", size: "~140 MB download, one time", source: "github.com/moonshine-ai/moonshine · MIT", device: "wasm", dtype: "q8" },
+  "whisper-tiny":   { hf: "Xenova/whisper-tiny.en", name: "Whisper Tiny .en", family: "whisper", familyLabel: "Whisper", timing: "True word timestamps", timingShort: "true word timestamps", size: "~40 MB download, one time", source: "github.com/openai/whisper · MIT (ONNX conversion: Xenova)", device: "wasm", dtype: "q8" },
+  "whisper-base":   { hf: "Xenova/whisper-base.en", name: "Whisper Base .en", family: "whisper", familyLabel: "Whisper", timing: "True word timestamps", timingShort: "true word timestamps", size: "~140 MB download, one time", source: "github.com/openai/whisper · MIT (ONNX conversion: Xenova)", device: "wasm", dtype: "q8" },
+  "distil-small":   { hf: "distil-whisper/distil-small.en", name: "Distil-Whisper Small .en", family: "distil-whisper", familyLabel: "Distil-Whisper", timing: "True word timestamps", timingShort: "true word timestamps", size: "~180 MB download, one time", source: "github.com/huggingface/distil-whisper · MIT", device: "wasm", dtype: "q8" },
+  "parakeet":       { hf: "onnx-community/parakeet-tdt-0.6b-v3-ONNX", name: "NVIDIA Parakeet TDT 0.6B v3", family: "parakeet", familyLabel: "Parakeet", timing: "True word timestamps · WebGPU experimental — needs a WebGPU browser (Chrome/Edge), may fail on some machines", timingShort: "true word timestamps (WebGPU)", size: "~600 MB+ download, one time", source: "github.com/NVIDIA/NeMo · Apache-2.0 (ONNX conversion: onnx-community)", device: "webgpu", dtype: "q8" }
+};
+var FAMILY_LABELS = { "moonshine": "Moonshine", "whisper": "Whisper", "distil-whisper": "Distil-Whisper", "parakeet": "Parakeet" };
+var txLib = null, txPipe = null, txLoadedFor = "";
+var importedModels = {}; // model key -> {count,totalSize,detectedLabel,files:[File],seeded,fetchMap} — held in memory for this session; only treated as installed once a pipeline has actually been built from these files (see loadModel)
+var importedFor = ""; // model key whose imported files have actually been loaded into txPipe
+var activeImportFetch = null; // {hf, map} while / after a pipeline is built from imported files — the fetch interceptor serves those files and blocks any Hugging Face fetch for that model
+var importFetchInstalled = false;
+var IMPORT_CACHE_NAME = "transformers-cache"; // the Cache Storage name Transformers.js reads from when env.useBrowserCache is true
+
+function fmt(t){
+  if(!isFinite(t) || t == null) t = 0;
+  var m = Math.floor(t/60), s = t - m*60;
+  var ss = s < 10 ? "0"+s.toFixed(1) : s.toFixed(1);
+  return (m<10?"0":"")+m+":"+ss;
+}
+function fmtShort(t){ return fmt(t).replace(/\.0$/,""); }
+function pad3(n){ return ("00"+n).slice(-3); }
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ el.classList.remove("show"); }, 2400);
+}
+function wordsOf(text){ var m = (text||"").trim().match(/\S+/g); return m ? m.length : 0; }
+
+/* ---------- steps ---------- */
+function markSteps(){
+  var hasAudio = !!state.audioBuffer || state.duration > 0;
+  var hasTranscript = state.scenes.length > 0;
+  document.querySelectorAll(".step").forEach(function(el){
+    var n = +el.getAttribute("data-step"), on = false;
+    if(n===1) on = hasAudio;
+    if(n>=2) on = hasTranscript;
+    el.classList.toggle("on", on);
+  });
+  // Count banner — shown up front as soon as we have a transcript
+  var banner = $("countBanner");
+  if(banner){
+    if(hasTranscript){
+      banner.style.display = "flex";
+      $("countBannerNum").textContent = state.scenes.length;
+      $("countBannerText").textContent = state.scenes.length + " transcript lines = " + state.scenes.length + " images to generate. One prompt per line, in order — line 1 → image 1, line " + state.scenes.length + " → image " + state.scenes.length + ".";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+  var tSec = $("transcriptSection");
+  if(tSec){
+    if(hasTranscript){
+      tSec.style.display = "block";
+      $("transcriptCountBig").textContent = state.scenes.length;
+      $("transcriptImagesBig").textContent = state.scenes.length;
+      $("transcriptSub").textContent = state.scenes.length + " lines transcribed from the audio, in spoken order (" + (state.timingType || "timing estimated") + "). That is exactly " + state.scenes.length + " images to generate.";
+      var ol = $("transcriptList");
+      ol.innerHTML = "";
+      state.scenes.forEach(function(s){
+        var li = document.createElement("li");
+        li.style.padding = "2px 0 2px 6px";
+        li.innerHTML = "<span style='font-family:JetBrains Mono,monospace;font-size:11px;color:var(--muted);margin-right:8px'>" + fmt(s.start) + " – " + fmt(s.end) + "</span>";
+        var span = document.createElement("span"); span.textContent = s.line; li.appendChild(span);
+        ol.appendChild(li);
+      });
+    } else {
+      tSec.style.display = "none";
+    }
+  }
+}
+
+/* ---------- audio ---------- */
+var AC = window.AudioContext || window.webkitAudioContext;
+var actx = null;
+function ensureCtx(){ if(!actx && AC) actx = new AC(); if(actx && actx.state === "suspended") actx.resume(); return actx; }
+
+function loadAudioFile(file){
+  if(!file) return;
+  state.audioName = file.name;
+  if(state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  state.objectUrl = URL.createObjectURL(file);
+  var player = $("player");
+  player.src = state.objectUrl; player.style.display = "block";
+  $("audioName").textContent = file.name;
+  $("audioMeta").classList.add("show");
+  $("audioInfo").textContent = "decoding…";
+  $("buildStatus").textContent = "Audio loaded first ✓ — decoding its rhythm and pauses…";
+  state.words = []; state.sourceMode = ""; state.timingType = "";
+  var tb = $("transcribeBtn"); if(tb) tb.disabled = true;
+
+  var ctx = ensureCtx();
+  if(!ctx){ $("audioInfo").textContent = "audio decoding not supported in this browser"; return; }
+  file.arrayBuffer().then(function(buf){
+    return ctx.decodeAudioData(buf.slice(0));
+  }).then(function(ab){
+    state.audioBuffer = ab; state.duration = ab.duration;
+    analyseEnergy();
+    $("audioInfo").textContent = fmtShort(ab.duration) + " · " + (ab.sampleRate/1000).toFixed(1) + " kHz · " + ab.numberOfChannels + " ch";
+    $("buildStatus").textContent = "Audio decoded ✓ — " + state.pauses.length + " breaths found. Now Step 2: install the model (once) and press Transcribe — the transcript comes from this audio.";
+    var tb2 = $("transcribeBtn"); if(tb2) tb2.disabled = false;
+    var sm = $("scriptMeta"); if(sm) sm.textContent = "Audio ready · " + fmtShort(ab.duration) + " — press Transcribe audio.";
+    updateStats(); drawWave(); markSteps();
+  }).catch(function(e){
+    $("audioInfo").textContent = "could not decode this file — try MP3 or WAV";
+    $("buildStatus").textContent = "That file would not decode. MP3 or WAV works best.";
+  });
+}
+
+function analyseEnergy(){
+  var ab = state.audioBuffer; if(!ab) { state.energy = []; state.pauses = []; return; }
+  var ch = ab.getChannelData(0);
+  var win = Math.floor(ab.sampleRate * 0.1); // 100ms
+  var n = Math.floor(ch.length / win);
+  var arr = [], peak = 0, i, j;
+  for(i=0;i<n;i++){
+    var sum = 0, off = i*win;
+    for(j=0;j<win;j+=4){ var v = ch[off+j]; sum += v*v; }
+    var rms = Math.sqrt(sum / (win/4));
+    arr.push(rms); if(rms > peak) peak = rms;
+  }
+  state.energy = arr; state.peak = peak || 1;
+  detectPauses();
+}
+
+function detectPauses(){
+  var sens = +$("sens").value; // 0..100
+  var thresh = state.peak * (0.03 + (sens/100) * 0.14);
+  var minLen = 4; // 0.4s of 100ms slices
+  var pauses = [], runStart = -1;
+  for(var i=0;i<state.energy.length;i++){
+    var quiet = state.energy[i] < thresh;
+    if(quiet && runStart < 0) runStart = i;
+    if((!quiet || i === state.energy.length-1) && runStart >= 0){
+      var len = i - runStart;
+      if(len >= minLen){
+        pauses.push({ start: runStart*0.1, end: i*0.1, mid: (runStart + i)/2 * 0.1 });
+      }
+      runStart = -1;
+    }
+  }
+  // ignore a leading/trailing silence longer than the file edge trim
+  state.pauses = pauses.filter(function(p){ return !(p.start === 0 && p.end > 2) && !(p.end >= state.duration - 0.05 && state.duration - p.start > 2); });
+  if(!state.pauses.length) state.pauses = pauses; // if filtering emptied it, keep raw
+}
+
+function sceneEnergy(start, end){
+  if(!state.energy.length) return 0.5;
+  var a = Math.max(0, Math.floor(start/0.1)), b = Math.min(state.energy.length-1, Math.ceil(end/0.1));
+  if(b <= a) return 0.5;
+  var s = 0; for(var i=a;i<b;i++) s += state.energy[i];
+  return (s/(b-a)) / (state.peak || 1);
+}
+
+/* ---------- script ---------- */
+function stripNumbering(line){
+  return line.replace(/^\s*\*{0,2}\s*\d{1,4}\s*[\.\)\-:]\s*\*{0,2}\s*/, "").replace(/^\s*#{1,3}\s*/, "").trim();
+}
+function isNumbered(lines){
+  var hit = 0;
+  lines.forEach(function(l){ if(/^\s*\*{0,2}\s*\d{1,4}\s*[\.\)\-:]/.test(l)) hit++; });
+  return lines.length >= 2 && hit >= Math.ceil(lines.length * 0.5);
+}
+function splitSentences(text){
+  var parts = text.replace(/\s+/g," ").match(/[^.!?…]+[.!?…]+["'”’)]*\s*|[^.!?…]+$/g) || [text];
+  return parts.map(function(s){ return s.trim(); }).filter(Boolean);
+}
+function scriptChunks(){
+  var raw = $("scriptInput").value.trim();
+  if(!raw) return [];
+  var lines = raw.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+  if(isNumbered(lines)) return lines.map(stripNumbering).filter(Boolean);
+  // Headings (## …) act as chapter markers, not lines — drop them
+  lines = lines.filter(function(l){ return !/^#{1,3}\s/.test(l) && !/^#\s/.test(l); });
+  // Auto-Story rule: one line per beat. Do NOT group beats together.
+  // Each newline is a beat, and each sentence inside a line is its own beat —
+  // so "Eight hundred dollars." / "Every month." / "The mortgage." each stay separate.
+  // That is what makes transcript lines = image count exact (e.g. 210 lines = 210 images).
+  var chunks = [];
+  lines.forEach(function(l){
+    var clean = stripNumbering(l);
+    if(!clean) return;
+    // If the line is already a short beat (typical in the 210-line example), keep it whole.
+    // Only split when a single line clearly contains multiple full sentences.
+    var sents = splitSentences(clean);
+    if(sents.length > 1 && wordsOf(clean) > 18){
+      sents.forEach(function(s){ chunks.push(s); });
+    } else {
+      chunks.push(clean);
+    }
+  });
+  return chunks;
+}
+
+/* ---------- prompts ---------- */
+function shotFor(dur, energy){
+  if(dur < 3) return { shot: "Quick cut — detail insert", why: "short and punchy, the voice does not linger here" };
+  if(energy > 0.55) return { shot: "Wide establishing shot", why: "the voice lifts here — give it room and scale" };
+  if(energy < 0.28) return { shot: "Intimate close-up", why: "the voice drops and softens — stay close" };
+  if(dur > 8) return { shot: "Slow push-in, medium shot", why: "a long hold — let the frame breathe and drift in" };
+  return { shot: "Medium shot", why: "steady, natural delivery — a clean storytelling frame" };
+}
+function paceFor(dur, words){
+  var wps = dur > 0 ? words / dur : 0;
+  if(dur < 3) return { label: "Punch · " + dur.toFixed(1) + "s", cls: "pace-fast" };
+  if(dur > 8) return { label: "Hold · " + dur.toFixed(1) + "s", cls: "pace-hold" };
+  if(wps > 3.1) return { label: "Fast · " + dur.toFixed(1) + "s", cls: "pace-fast" };
+  return { label: "Natural · " + dur.toFixed(1) + "s", cls: "" };
+}
+function makePrompt(line, styleKey, ratio){
+  var core = line.replace(/\s+/g," ").replace(/[\.]+$/,"").trim();
+  if(core) core = core.charAt(0).toUpperCase() + core.slice(1);
+  var st = STYLES[styleKey] || STYLES.americana;
+  return "Scene showing: " + core + " — " + st.suffix + ", " + ratio + " frame";
+}
+
+/* ---------- transcription engine (Transformers.js / ONNX, in-browser) ---------- */
+function modelInfoUpdate(){
+  var m = MODELS[$("modelSel").value];
+  $("modelInfo").innerHTML = "";
+  var b = document.createElement("b"); b.textContent = m.name + " — ";
+  $("modelInfo").appendChild(b);
+  $("modelInfo").appendChild(document.createTextNode(m.timing + " · " + m.size + " · Source / license: " + m.source + ". Downloads once, cached by the browser, works offline after install."));
+  var tb = $("transcribeBtn");
+  if(txLoadedFor && txLoadedFor !== $("modelSel").value && tb) tb.textContent = "Install this model, then transcribe →";
+  else if(tb && state.audioBuffer) tb.textContent = "Transcribe audio → numbered transcript";
+}
+function txProgressShow(pct, label){
+  var wrap = $("txProgressWrap"), bar = $("txProgress");
+  if(pct == null){ wrap.style.display = "none"; return; }
+  wrap.style.display = "block"; bar.style.width = Math.max(2, Math.min(100, pct)) + "%";
+  if(label) $("txStatus").textContent = label;
+}
+function loadTxLib(){
+  if(txLib) return Promise.resolve(txLib);
+  // Dynamic import of the ESM engine from CDN — the page's own script stays classic.
+  return import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2").then(function(m){
+    txLib = m;
+    try { m.env.allowLocalModels = false; m.env.useBrowserCache = true; } catch(e){}
+    return m;
+  });
+}
+/* ----- imported files: seed the browser cache Transformers.js reads from -----
+   Transformers.js (env.useBrowserCache = true) looks each model file up in
+   Cache Storage ("transformers-cache") under the exact Hugging Face URL it
+   would request — https://huggingface.co/<model>/resolve/main/<file> — before
+   it fetches anything. Seeding those URLs with the imported bytes means the
+   pipeline is built from the user's own files. A fetch interceptor covers the
+   alias filenames the pipeline can ask for (quantized / merged ONNX variants,
+   onnx/ subfolder) and, while an imported load is active, answers any other
+   Hugging Face request for that model with 404 instead of letting it download
+   behind the user's back. */
+function importContentType(name){
+  name = (name || "").toLowerCase();
+  if(name.slice(-5) === ".json") return "application/json";
+  if(name.slice(-4) === ".txt") return "text/plain";
+  return "application/octet-stream";
+}
+function importHeadersFor(file){
+  var h = { "Content-Type": importContentType(file.name || "") };
+  if(file.size) h["Content-Length"] = String(file.size);
+  return h;
+}
+function importedRelPath(file){
+  var raw = (file.webkitRelativePath || file.name || "").replace(/\\/g, "/");
+  var parts = raw.split("/").filter(Boolean);
+  if(parts.length > 1) parts = parts.slice(1); // drop the top-level model folder name
+  return parts.join("/");
+}
+function onnxBaseVariants(base){
+  var stem = base.replace(/\.onnx$/i, "");
+  if(/_quantized$/i.test(stem)) stem = stem.slice(0, stem.length - 10);
+  if(/_merged$/i.test(stem)) stem = stem.slice(0, stem.length - 7);
+  if(/_quantized$/i.test(stem)) stem = stem.slice(0, stem.length - 10);
+  return [stem + ".onnx", stem + "_merged.onnx", stem + "_quantized.onnx", stem + "_merged_quantized.onnx"];
+}
+function importFetchRels(file){
+  // Every relative path the pipeline might request that this one file can answer.
+  var rel = importedRelPath(file), base = rel.split("/").pop(), set = {}, out = [];
+  function add(r){ if(r && !set[r]){ set[r] = 1; out.push(r); } }
+  add(rel); add(base);
+  if(/\.onnx$/i.test(base)){
+    onnxBaseVariants(base).forEach(function(v){ add(v); add("onnx/" + v); });
+  }
+  return out;
+}
+function importCacheRels(file){
+  // Canonical paths seeded into Cache Storage (aliases are left to the interceptor, so big ONNX files are not copied many times over).
+  var rel = importedRelPath(file), base = rel.split("/").pop(), set = {}, out = [];
+  function add(r){ if(r && !set[r]){ set[r] = 1; out.push(r); } }
+  add(rel);
+  if(/\.onnx$/i.test(base)){
+    if(rel.indexOf("onnx/") !== 0) add("onnx/" + base);
+    else add(base);
+  }
+  return out;
+}
+function hfFileUrl(hfId, rel){
+  return "https://huggingface.co/" + hfId + "/resolve/main/" + rel.split("/").map(encodeURIComponent).join("/");
+}
+function buildImportFetchMap(key){
+  var entry = importedModels[key], map = {};
+  if(!entry) return map;
+  entry.files.forEach(function(f){
+    importFetchRels(f).forEach(function(rel){ map[rel] = f; });
+  });
+  return map;
+}
+function seedImportedCache(key){
+  var entry = importedModels[key], m = MODELS[key];
+  if(!entry) return Promise.resolve(false);
+  entry.fetchMap = buildImportFetchMap(key);
+  if(entry.seeded) return Promise.resolve(true);
+  if(!("caches" in window)){
+    // No Cache Storage in this browser — the fetch interceptor still serves the
+    // imported bytes to the pipeline, so this is not fatal.
+    entry.seeded = false;
+    return Promise.resolve(true);
+  }
+  return caches.open(IMPORT_CACHE_NAME).then(function(cache){
+    var jobs = [];
+    entry.files.forEach(function(f){
+      importCacheRels(f).forEach(function(rel){
+        jobs.push(cache.put(hfFileUrl(m.hf, rel), new Response(f, { status: 200, headers: importHeadersFor(f) })));
+      });
+    });
+    return Promise.all(jobs);
+  }).then(function(){
+    entry.seeded = true;
+    return true;
+  }).catch(function(err){
+    // Cache seeding failed (e.g. quota) — the interceptor still serves the
+    // imported bytes during the pipeline build, so keep going and let the
+    // pipeline result decide whether this import can actually run.
+    entry.seeded = false; entry.seedError = err && err.message ? err.message : String(err);
+    return true;
+  });
+}
+function installImportFetchInterceptor(){
+  if(importFetchInstalled || !window.fetch) return;
+  importFetchInstalled = true;
+  var origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    var urlStr = "";
+    try { urlStr = typeof input === "string" ? input : ((input && input.url) || ""); } catch(e){}
+    if(activeImportFetch && urlStr){
+      var marker = activeImportFetch.hf + "/resolve/";
+      var idx = urlStr.indexOf(marker);
+      if(idx >= 0){
+        var rest = urlStr.slice(idx + marker.length).split("?")[0].split("#")[0];
+        var parts = rest.split("/"); parts.shift(); // drop the revision segment ("main")
+        var rel = "";
+        try { rel = decodeURIComponent(parts.join("/")); } catch(e){ rel = parts.join("/"); }
+        var file = activeImportFetch.map[rel];
+        if(file){
+          return Promise.resolve(new Response(file, { status: 200, headers: importHeadersFor(file) }));
+        }
+        // A file the import does not contain: answer 404 (the same as Hugging
+        // Face would for an optional file) instead of downloading the model
+        // behind the user's back. Required files surface as a real load error.
+        return Promise.resolve(new Response("Not in the imported files: " + rel, { status: 404, statusText: "Not Found" }));
+      }
+    }
+    return origFetch(input, init);
+  };
+}
+function loadModel(){
+  if(state.txBusy) return Promise.resolve(false);
+  var key = $("modelSel").value, m = MODELS[key];
+  var isImport = !!importedModels[key];
+  if(txPipe && txLoadedFor === key) return Promise.resolve(true);
+  state.txBusy = true;
+  $("loadModelBtn").disabled = true; $("transcribeBtn").disabled = true;
+  txProgressShow(2, isImport ? "Loading " + m.name + " from your imported files — seeding the browser cache, no download…" : "Loading the transcription engine…");
+  return loadTxLib().then(function(lib){
+    if(isImport){
+      return seedImportedCache(key).then(function(){
+        installImportFetchInterceptor();
+        activeImportFetch = { hf: m.hf, map: importedModels[key].fetchMap || buildImportFetchMap(key) };
+        txProgressShow(10, "Imported files seeded into the browser cache — building the transcription engine from them (no Hugging Face download)…");
+        return lib.pipeline("automatic-speech-recognition", m.hf, {
+          dtype: m.dtype, device: m.device,
+          progress_callback: function(p){
+            if(p && p.status === "progress" && p.total){
+              var pct = 10 + Math.round((p.loaded / p.total) * 84);
+              txProgressShow(pct, "Loading " + m.name + " from your imported files — " + Math.round((p.loaded / p.total) * 100) + "% (" + (p.file || "model files") + "), no download");
+            } else if(p && p.status === "ready"){
+              txProgressShow(96, m.name + " ready — built from your imported files.");
+            }
+          }
+        });
+      });
+    }
+    activeImportFetch = null;
+    txProgressShow(6, "Downloading " + m.name + " — one time only, then it is cached…");
+    return lib.pipeline("automatic-speech-recognition", m.hf, {
+      dtype: m.dtype, device: m.device,
+      progress_callback: function(p){
+        if(p && p.status === "progress" && p.total){
+          var pct = 6 + Math.round((p.loaded / p.total) * 88);
+          txProgressShow(pct, "Downloading " + m.name + " — " + Math.round((p.loaded / p.total) * 100) + "% (" + (p.file || "model files") + ")");
+        } else if(p && p.status === "ready"){
+          txProgressShow(100, m.name + " installed ✓ — cached in this browser, works offline now.");
+        }
+      }
+    });
+  }).then(function(pipe){
+    txPipe = pipe; txLoadedFor = key;
+    if(isImport){
+      importedFor = key;
+      txProgressShow(100, m.name + " installed ✓ — running from your imported files (" + importedModels[key].count + " files, seeded into the browser cache), no download was made. Press Transcribe audio.");
+      toast(m.name + " installed from your imported files");
+    } else {
+      txProgressShow(100, m.name + " installed ✓ — " + m.timingShort + ". Press Transcribe audio.");
+      toast(m.name + " installed");
+    }
+    return true;
+  }).catch(function(err){
+    // Real error, surfaced as-is. Existing transcript/prompts are never touched here.
+    var realErr = err && err.message ? err.message : String(err);
+    txProgressShow(null);
+    if(isImport){
+      // These files could not actually be run — do not leave them marked installed.
+      delete importedModels[key];
+      if(importedFor === key) importedFor = "";
+      activeImportFetch = null;
+      var impMsg = m.name + " cannot be run from those imported files, so nothing was installed. The engine said: " + realErr + " — the import may be missing files the engine needs, or this model family's files cannot be loaded from a local pick in this browser. Import the complete model folder, or use Download & install for this model instead. Your transcript and prompts (if any) are unchanged.";
+      importStatusShow(impMsg, true);
+      $("txStatus").textContent = impMsg;
+    } else {
+      $("txStatus").textContent = "Model failed to load: " + realErr + " — your transcript and prompts (if any) are unchanged. Check your connection, or pick Moonshine Tiny / Whisper Tiny and try again.";
+    }
+    return false;
+  }).then(function(ok){
+    state.txBusy = false;
+    $("loadModelBtn").disabled = false;
+    $("transcribeBtn").disabled = !state.audioBuffer;
+    modelInfoUpdate();
+    return ok;
+  });
+}
+/* ---------- import local model files (folder or individual .json/.onnx) ---------- */
+function importStatusShow(msg, isError){
+  var el = $("importStatus");
+  if(!el) return;
+  if(!msg){ el.style.display = "none"; el.textContent = ""; return; }
+  el.style.display = "block";
+  el.style.color = isError ? "var(--red)" : "var(--teal)";
+  el.textContent = msg;
+}
+function detectFamilyFromText(hay){
+  if(!hay) return "";
+  if(hay.indexOf("parakeet") >= 0 || hay.indexOf("fastconformer") >= 0 || hay.indexOf("nemo") >= 0) return "parakeet";
+  if(hay.indexOf("distil") >= 0) return "distil-whisper";
+  if(hay.indexOf("moonshine") >= 0) return "moonshine";
+  if(hay.indexOf("whisper") >= 0) return "whisper";
+  return "";
+}
+function handleImportFiles(fileList){
+  var files = Array.prototype.slice.call(fileList || []);
+  var key = $("modelSel").value, m = MODELS[key];
+  if(!files.length) return;
+  if(state.txBusy){ importStatusShow("Wait for the current model task to finish, then import again.", true); return; }
+  importStatusShow("Checking " + files.length + " file" + (files.length === 1 ? "" : "s") + " against " + m.name + "…", false);
+  var names = files.map(function(f){ return (f.webkitRelativePath || f.name || "").toLowerCase(); });
+  var hasOnnx = names.some(function(n){ return /\.onnx($|\/)/.test(n) || n.slice(-5) === ".onnx"; });
+  var hasJson = names.some(function(n){ return n.slice(-5) === ".json"; });
+  var totalSize = files.reduce(function(a, f){ return a + (f.size || 0); }, 0);
+  function fail(msg){
+    importStatusShow(msg, true);
+    $("txStatus").textContent = msg;
+    toast("Import not installed — check the message in Step 2");
+  }
+  if(!hasOnnx && !hasJson){
+    fail("No model files found in that pick. Import the model folder, or individual .json and .onnx files — those are the files a model is made of.");
+    return;
+  }
+  if(!hasOnnx){
+    fail("Those files are missing the model itself — no .onnx file was picked. Import the full model folder, or add the .onnx file(s) for " + m.name + ". Nothing was installed.");
+    return;
+  }
+  if(!hasJson){
+    fail("Those files are missing the model config — no .json file was picked. Import the full model folder, or add its .json files (including config.json) for " + m.name + ". Nothing was installed.");
+    return;
+  }
+  var hay = names.join(" ");
+  var detected = detectFamilyFromText(hay);
+  var configFile = null;
+  files.forEach(function(f){ var n = (f.name || "").toLowerCase(); if(!configFile && n === "config.json") configFile = f; });
+  var finish = function(detectedFamily){
+    if(detectedFamily && detectedFamily !== m.family){
+      fail("Wrong model's files — you picked " + m.name + " (" + m.familyLabel + ") in Step 2, but these files are for " + (FAMILY_LABELS[detectedFamily] || detectedFamily) + ". Nothing was installed. Either pick " + (FAMILY_LABELS[detectedFamily] || detectedFamily) + " in the model list above, or import the " + m.familyLabel + " files instead.");
+      return;
+    }
+    importedModels[key] = { count: files.length, totalSize: totalSize, detectedLabel: detectedFamily ? (FAMILY_LABELS[detectedFamily] || detectedFamily) : m.familyLabel, files: files, seeded: false, fetchMap: null };
+    var sizeTxt = totalSize >= 1048576 ? (totalSize / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(totalSize / 1024)) + " KB";
+    // Family check passed — but "Installed" is only claimed once the engine has
+    // actually been built from these files. Seed them into the browser cache
+    // and create the pipeline now; loadModel removes this entry and says so
+    // plainly if these files cannot be run.
+    var checkingMsg = m.name + " files checked as " + m.familyLabel + " (" + files.length + " files, " + sizeTxt + "). Loading the engine from them now — seeding the browser cache with your files, no download…";
+    importStatusShow(checkingMsg, false);
+    txProgressShow(4, checkingMsg);
+    loadModel().then(function(ok){
+      if(ok && importedModels[key]){
+        var okMsg = m.name + " installed ✓ — running from your imported files (" + files.length + " files, " + sizeTxt + ", checked as " + m.familyLabel + ", seeded into the browser cache). No Hugging Face download was made. Press Transcribe audio when your audio is ready.";
+        importStatusShow(okMsg, false);
+        txProgressShow(100, okMsg);
+        var tb = $("transcribeBtn"); if(tb) tb.disabled = !state.audioBuffer;
+        modelInfoUpdate();
+      }
+      // If !ok, loadModel has already removed the entry and shown the plain
+      // import-time reason in this panel — nothing is marked installed.
+    });
+  };
+  if(detected){ finish(detected); return; }
+  if(configFile && configFile.text){
+    configFile.text().then(function(txt){
+      var cfgHay = txt.toLowerCase();
+      var fromCfg = detectFamilyFromText(cfgHay);
+      // Whisper-family configs say model_type "whisper" for both Whisper and Distil-Whisper;
+      // a distil pick is only contradicted if the config / path names a different family outright.
+      if(!fromCfg){
+        try {
+          var cfg = JSON.parse(txt);
+          var arch = ((cfg.architectures || []).join(" ") + " " + (cfg.model_type || "")).toLowerCase();
+          fromCfg = detectFamilyFromText(arch);
+        } catch(e){}
+      }
+      finish(fromCfg);
+    }).catch(function(){ finish(""); });
+  } else {
+    finish("");
+  }
+}
+function audioTo16kFloat(){
+  var ab = state.audioBuffer, target = 16000;
+  var len = Math.max(1, Math.ceil(ab.duration * target));
+  var off = new OfflineAudioContext(1, len, target);
+  var src = off.createBufferSource(); src.buffer = ab; src.connect(off.destination); src.start();
+  return off.startRendering().then(function(rb){ return rb.getChannelData(0); });
+}
+function normaliseWords(out, m){
+  // Returns {words:[{text,start,end}], timingType}
+  var chunks = (out && out.chunks) || [];
+  var words = [], sawWordLevel = false;
+  chunks.forEach(function(c){
+    var txt = (c.text || "").trim(); if(!txt) return;
+    var ts = c.timestamp || [0, 0];
+    var cs = typeof ts[0] === "number" ? ts[0] : 0, ce = typeof ts[1] === "number" ? ts[1] : cs;
+    var parts = txt.split(/\s+/).filter(Boolean);
+    if(parts.length === 1){ sawWordLevel = true; words.push({ text: parts[0], start: cs, end: Math.max(ce, cs + 0.05) }); return; }
+    // Chunk-level timing: distribute the chunk's span across its words by length.
+    var totalLen = parts.reduce(function(a, w){ return a + w.length + 1; }, 0) || 1;
+    var t = cs;
+    parts.forEach(function(w){
+      var d = (ce - cs) * ((w.length + 1) / totalLen);
+      words.push({ text: w, start: t, end: Math.max(t + d, t + 0.03) }); t += d;
+    });
+  });
+  if(!words.length && out && out.text){
+    // Last resort: no timestamps at all — spread words evenly over the duration.
+    var all = out.text.trim().split(/\s+/).filter(Boolean), dur = state.duration || all.length * 0.4, step = dur / Math.max(1, all.length);
+    words = all.map(function(w, i){ return { text: w, start: i * step, end: (i + 1) * step }; });
+    return { words: words, timingType: "per-chunk estimation" };
+  }
+  return { words: words, timingType: sawWordLevel ? "true word timestamps" : "per-chunk estimation" };
+}
+function transcribeAudio(){
+  if(!state.audioBuffer){ toast("Upload audio first (Step 1)"); return; }
+  if(state.txBusy) return;
+  var key = $("modelSel").value, m = MODELS[key];
+  var start = function(){
+    if(!txPipe){
+      // loadModel only reports success once txPipe exists — imported models
+      // included, since it builds the pipeline from the seeded cache. Reaching
+      // here without a pipeline is a real failure, not a reason to download.
+      txProgressShow(null);
+      $("txStatus").textContent = m.name + " is not loaded, so transcription cannot start. Your existing transcript and prompts were NOT wiped. Load the model again — imported files load from your files, with no download.";
+      return;
+    }
+    state.txBusy = true; $("transcribeBtn").disabled = true;
+    txProgressShow(30, "Transcribing with " + m.name + " — listening to the audio itself… long files take a while, keep this tab open.");
+    audioTo16kFloat().then(function(audio){
+      return txPipe(audio, { return_timestamps: "word", chunk_length_s: 30, stride_length_s: 5 });
+    }).then(function(out){
+      var res = normaliseWords(out, m);
+      if(!res.words.length) throw new Error("the model returned no words for this audio");
+      state.words = res.words; state.timingType = res.timingType; state.sourceMode = "tx";
+      txProgressShow(100, "Transcribed ✓ — " + res.words.length + " words from the audio (" + res.timingType + ", " + m.name + "). Cutting creatively on the rhythm…");
+      state.txBusy = false; $("transcribeBtn").disabled = false;
+      buildFromWords();
+    }).catch(function(err){
+      state.txBusy = false; $("transcribeBtn").disabled = false;
+      txProgressShow(null);
+      $("txStatus").textContent = "Transcription failed: " + (err && err.message ? err.message : String(err)) + " — your existing transcript and prompts were NOT wiped. Try again, or switch model.";
+    });
+  };
+  if(txPipe && txLoadedFor === key) start();
+  else loadModel().then(function(ok){ if(ok) start(); });
+}
+
+/* ---------- creative cutting — not just breaths ---------- */
+var OBJECT_CUES = ["envelope","bills","mortgage","car","credit card","ring","door","table","phone","wedding","house","plates","chair","pie","box","boxes","receipt","pen","paper","bank app","savings","wedding photo","photo","letter","envelope across"];
+var ACTION_CUES = ["stand","walk","drive","open","grab","sit","goes","comes","pull","slide","slid","clear","put","pick","look","turn","stop","freeze","shake","cover","touch","answer","call","type","delete","bring","show"];
+var EMOTION_CUES = ["heart drops","feel sick","silence","nobody moves","shaking","cried","cry","stares","smaller","afraid","scared","hurts","hate"];
+function cleanWord(w){ return w.toLowerCase().replace(/[^a-z'’\- ]/g, ""); }
+function classifyBeat(line, dur, energy, gapBefore, reason){
+  var low = " " + line.toLowerCase() + " ";
+  var obj = null;
+  for(var i = 0; i < OBJECT_CUES.length; i++){ if(low.indexOf(OBJECT_CUES[i]) >= 0){ obj = OBJECT_CUES[i]; break; } }
+  var isDialogue = line.indexOf('"') >= 0 || /\b(says|said|ask|asks|asked|answers|answered|whispers)\b/i.test(line);
+  var hasAction = ACTION_CUES.some(function(v){ return new RegExp("\\b" + v).test(low); });
+  var hasEmotion = EMOTION_CUES.some(function(v){ return low.indexOf(v) >= 0; });
+  if(obj) return { shot: "Detail insert — the " + obj, why: "cut lands on the exact object named in this line, so the image explains what is being talked about" + (reason ? " · " + reason : "") };
+  if(isDialogue) return { shot: "Dialogue frame — over-the-shoulder two-shot", why: "cut on the dialogue turn — the image lands on who is speaking this exact line" + (reason ? " · " + reason : "") };
+  if(hasAction) return { shot: "Action frame — caught mid-movement", why: "cut on the action being described, at the second it is spoken" + (reason ? " · " + reason : "") };
+  if(hasEmotion) return { shot: "Reaction close-up", why: "the voice turns emotional here — the image lands on the face taking it in" + (reason ? " · " + reason : "") };
+  if(gapBefore > 0.7) return { shot: "Reaction / held detail after the pause", why: "dramatic pause — cut on the silence itself instead of freezing the previous image" };
+  if(dur < 3) return { shot: "Quick cut — detail insert", why: "short, punchy beat — fast cut, matched to the voice" };
+  if(energy > 0.55) return { shot: "Wide establishing shot", why: "the voice lifts here — give the moment room and scale" };
+  if(energy < 0.28) return { shot: "Intimate close-up", why: "the voice drops and softens — stay close" };
+  return { shot: "Medium shot", why: "cut on this sentence — the image carries exactly what these words say" + (reason ? " · " + reason : "") };
+}
+function joinWords(ws){
+  var t = ws.map(function(w){ return w.text; }).join(" ");
+  return t.replace(/\s+([,.!?;:%”’")\]])/g, "$1").replace(/([“"(\[])\s+/g, "$1").replace(/\s+/g, " ").trim();
+}
+function segmentWordsCreative(words){
+  var maxHold = Math.max(3, Math.min(8, +$("targetLen").value || 5));
+  var beats = [], cur = [], curReason = "";
+  function flush(reason){
+    if(!cur.length) return;
+    beats.push({ words: cur.slice(), start: cur[0].start, end: cur[cur.length - 1].end, reason: reason || curReason || "" });
+    cur = []; curReason = "";
+  }
+  for(var i = 0; i < words.length; i++){
+    var w = words[i], next = words[i + 1];
+    if(!cur.length) curReason = i === 0 ? "opening line" : curReason;
+    cur.push(w);
+    var dur = w.end - cur[0].start;
+    var gap = next ? next.start - w.end : 0;
+    var endsSentence = /[.!?…]["'”’)]?$/.test(w.text);
+    var endsClause = /[,;:—]$/.test(w.text);
+    var nextWord = next ? cleanWord(next.text).split(" ")[0] : "";
+    var nextIsTurn = ["then","but","so","when","suddenly","meanwhile","inside","behind","and"].indexOf(nextWord) >= 0;
+    if(endsSentence && dur >= 0.55){ flush("end of sentence"); continue; }
+    if(gap > 0.7 && dur >= 0.7){ flush("dramatic pause in the voice"); continue; }
+    if(gap > 0.38 && dur >= 1.4){ flush("breath in the voice"); continue; }
+    if(endsClause && dur >= 2.4 && (gap > 0.12 || dur > maxHold * 0.62)){ flush("clause break — new thought, new image"); continue; }
+    if(nextIsTurn && dur >= 2.0){ flush("story turns here — new action or scene"); continue; }
+    if(dur >= maxHold){ flush("hold cap " + maxHold + "s — re-cut to a new angle on the same moment, never a frozen image"); continue; }
+  }
+  flush("end of audio");
+  return beats;
+}
+function buildFromWords(){
+  if(!state.words.length) return;
+  var beats = segmentWordsCreative(state.words);
+  var styleKey = $("styleSel").value, ratio = $("ratioSel").value;
+  state.scenes = beats.map(function(b){
+    var line = joinWords(b.words);
+    var energy = sceneEnergy(b.start, b.end);
+    var prevEnd = b.start; // gap handled inside classify via reason
+    var c = classifyBeat(line, b.end - b.start, energy, 0, b.reason);
+    return { n: 0, line: line, start: b.start, end: b.end, energy: energy, shot: c.shot, why: c.why, prompt: makePrompt(line, styleKey, ratio) };
+  });
+  state.scenes.forEach(function(s, i){ s.n = i + 1; });
+  $("buildStatus").textContent = "Done — " + state.scenes.length + " transcript lines transcribed from the audio = " + state.scenes.length + " images to generate. Timing: " + (state.timingType || "estimated") + ". No image holds longer than " + $("targetLen").value + "s.";
+  finishBuild();
+}
+/* Alignment: script is used ONLY after transcription, as a correction layer */
+function alignScriptToWords(mode){
+  var chunks = scriptChunks();
+  if(!chunks.length){ toast("Paste your script in the optional section first"); return; }
+  if(!state.words.length){ toast("Transcribe the audio first — alignment needs the audio’s word timestamps"); return; }
+  var words = state.words, dur = state.duration || words[words.length - 1].end;
+  var bounds = [0];
+  if(mode === "forced"){
+    // Script is the truth: walk script words and audio words in order; each line
+    // ends where its last script word matches (or best-matches) the audio stream.
+    var wi = 0;
+    var scriptWordCounts = chunks.map(function(c){ return Math.max(1, wordsOf(c)); });
+    var totalSW = scriptWordCounts.reduce(function(a, b){ return a + b; }, 0);
+    chunks.forEach(function(c, ci){
+      var target = Math.round(((wi + scriptWordCounts[ci]) / totalSW) * words.length);
+      // Search a small window around the proportional position for the line's last word.
+      var lastWord = cleanWord(c.split(/\s+/).pop() || "");
+      var best = Math.min(words.length - 1, Math.max(wi, target - 1)), found = -1;
+      for(var k = Math.max(wi, target - 6); k < Math.min(words.length, target + 6); k++){
+        if(lastWord && cleanWord(words[k].text) === lastWord){ found = k; break; }
+      }
+      var endIdx = found >= 0 ? found : best;
+      wi = endIdx + 1;
+      bounds.push(ci === chunks.length - 1 ? dur : Math.min(dur, words[Math.min(endIdx, words.length - 1)].end));
+    });
+  } else {
+    // Anchor by position: cumulative word share, snapped to the nearest real word end / breath.
+    var total = chunks.reduce(function(a, c){ return a + Math.max(1, wordsOf(c)); }, 0), acc = 0;
+    chunks.forEach(function(c, ci){
+      acc += Math.max(1, wordsOf(c)) / total;
+      if(ci === chunks.length - 1){ bounds.push(dur); return; }
+      var t = acc * dur, bestT = t, bd = 1e9;
+      words.forEach(function(w){ var d = Math.abs(w.end - t); if(d < bd){ bd = d; bestT = w.end; } });
+      bounds.push(bestT);
+    });
+  }
+  for(var b = 1; b < bounds.length; b++){ if(bounds[b] <= bounds[b - 1]) bounds[b] = bounds[b - 1] + 0.4; }
+  bounds[bounds.length - 1] = dur;
+  state.sourceMode = mode;
+  buildScenes(chunks, bounds);
+  enforceHoldCap();
+  $("buildStatus").textContent = "Correction applied (" + (mode === "forced" ? "forced alignment — your script kept as the truth, timing found from the audio" : "anchor by position") + ") — " + state.scenes.length + " lines = " + state.scenes.length + " images.";
+  finishBuild();
+}
+function enforceHoldCap(){
+  var maxHold = Math.max(3, Math.min(8, +$("targetLen").value || 5));
+  var out = [], changed = true, guard = 0;
+  while(changed && guard++ < 6){
+    changed = false; out = [];
+    state.scenes.forEach(function(s){
+      var dur = s.end - s.start;
+      if(dur > maxHold + 1 && wordsOf(s.line) > 7){
+        var ws = s.line.split(/\s+/), half = Math.ceil(ws.length / 2);
+        // Prefer a clause boundary near the middle.
+        for(var k = half; k < ws.length - 2; k++){ if(/[,;:—]$/.test(ws[k])){ half = k + 1; break; } }
+        var a = ws.slice(0, half).join(" "), bb = ws.slice(half).join(" ");
+        var mid = s.start + dur * (half / ws.length);
+        var styleKey = $("styleSel").value, ratio = $("ratioSel").value;
+        out.push({ n: 0, line: a, start: s.start, end: mid, energy: s.energy, shot: s.shot, why: s.why, prompt: makePrompt(a, styleKey, ratio) });
+        out.push({ n: 0, line: bb, start: mid, end: s.end, energy: s.energy, shot: "New angle — tighter / reverse frame on the same moment", why: "hold cap " + maxHold + "s — the voice keeps moving, so the image re-cuts instead of sitting frozen", prompt: makePrompt(bb, styleKey, ratio) });
+        changed = true;
+      } else out.push(s);
+    });
+    state.scenes = out;
+  }
+  state.scenes.forEach(function(s, i){ s.n = i + 1; });
+}
+
+/* ---------- build ---------- */
+function build(){
+  ensureCtx();
+  if(state.audioBuffer) detectPauses();
+  // Transcription is the source: re-cut from the audio's own words.
+  if(state.words.length && (state.sourceMode === "tx" || !state.sourceMode)){ buildFromWords(); return; }
+  if(state.words.length && (state.sourceMode === "forced" || state.sourceMode === "anchor")){ alignScriptToWords(state.sourceMode); return; }
+  var chunks = scriptChunks();
+  var hasAudio = state.duration > 0;
+
+  if(!chunks.length && !hasAudio){
+    toast("Upload audio first, then transcribe it in Step 2");
+    $("buildStatus").textContent = "Nothing to build yet — start with Step 1: upload audio first.";
+    return;
+  }
+
+  // Audio-only: cut purely on breaths — still gives a numbered beat list + count
+  if(!chunks.length && hasAudio){
+    var cuts = [0].concat(state.pauses.map(function(p){ return p.mid; })).concat([state.duration]);
+    cuts = cuts.filter(function(v,i){ return i===0 || v - cuts[i-1] >= 1.2; });
+    if(cuts[cuts.length-1] !== state.duration) cuts.push(state.duration);
+    chunks = [];
+    for(var i=0;i<cuts.length-1;i++) chunks.push("");
+    buildScenes(chunks, cuts);
+    $("buildStatus").textContent = "Audio-only break: " + state.scenes.length + " beats found from pauses = " + state.scenes.length + " images. Transcribe the audio in Step 2 to fill in the exact transcript lines and prompts from the audio itself.";
+    finishBuild();
+    return;
+  }
+
+  var totalWords = chunks.reduce(function(a,c){ return a + Math.max(1, wordsOf(c)); }, 0);
+  var dur = hasAudio ? state.duration : (totalWords / 150) * 60;
+  var bounds = [0], acc = 0;
+  chunks.forEach(function(c){
+    acc += Math.max(1, wordsOf(c)) / totalWords;
+    bounds.push(Math.min(dur, acc * dur));
+  });
+  bounds[bounds.length-1] = dur;
+  // Snap interior boundaries to the nearest real breath
+  if(hasAudio && state.pauses.length){
+    for(var b=1; b<bounds.length-1; b++){
+      var best = null, bd = 1.4;
+      state.pauses.forEach(function(p){
+        var d = Math.abs(p.mid - bounds[b]);
+        if(d < bd){ bd = d; best = p.mid; }
+      });
+      if(best !== null && best > bounds[b-1] + 0.8 && best < bounds[b+1] - 0.8) bounds[b] = best;
+    }
+  }
+  buildScenes(chunks, bounds);
+  enforceHoldCap();
+  state.sourceMode = "script";
+  $("buildStatus").textContent = hasAudio
+    ? "Done — " + state.scenes.length + " lines = " + state.scenes.length + " images to generate. Note: this used the optional script text — for a transcript generated from the audio itself, use Step 2 Transcribe."
+    : "Done — " + state.scenes.length + " lines = " + state.scenes.length + " images (estimated timing at 150 wpm). Upload the audio and transcribe it for real timing.";
+  finishBuild();
+}
+
+function buildScenes(chunks, bounds){
+  var styleKey = $("styleSel").value, ratio = $("ratioSel").value;
+  state.scenes = chunks.map(function(line, i){
+    var start = bounds[i], end = bounds[i+1];
+    var energy = sceneEnergy(start, end);
+    var s = shotFor(end - start, energy);
+    return {
+      n: i+1, line: line || "(no script line — rhythm-only scene)",
+      start: start, end: end,
+      energy: energy, shot: s.shot, why: s.why,
+      prompt: line ? makePrompt(line, styleKey, ratio) : ""
+    };
+  });
+}
+
+function transcriptText(){
+  return state.scenes.map(function(s){ return s.n + ". " + s.line; }).join("\n");
+}
+function finishBuild(){
+  updateStats(); renderBoard(); drawWave(); markSteps();
+  $("copyAllBtn").disabled = !state.scenes.length;
+  $("dlTxtBtn").disabled = !state.scenes.length;
+  $("dlMdBtn").disabled = !state.scenes.length;
+  if(state.scenes.length) toast("Transcript ready — " + state.scenes.length + " lines = " + state.scenes.length + " images to generate");
+  // Scroll the count + transcript into view so the number is seen up front
+  var banner = $("countBanner");
+  if(banner && state.scenes.length) banner.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+/* ---------- stats / wave ---------- */
+function updateStats(){
+  var totalWords = state.words.length ? state.words.length : wordsOf($("scriptInput").value);
+  $("stDur").textContent = state.duration ? fmtShort(state.duration) : "—";
+  $("stPauses").textContent = state.audioBuffer ? String(state.pauses.length) : "—";
+  $("stPace").textContent = (state.duration && totalWords) ? Math.round(totalWords / state.duration * 60) + " wpm" : (totalWords ? "150 wpm est." : "—");
+  $("stScenes").textContent = state.scenes.length ? String(state.scenes.length) : "—";
+  $("waveMid").textContent = state.duration ? fmtShort(state.duration/2) : "";
+  if(state.scenes.length){
+    $("scriptMeta").textContent = totalWords + " words transcribed from the audio · " + state.scenes.length + " transcript lines = " + state.scenes.length + " images to generate";
+  } else if(state.words.length){
+    $("scriptMeta").textContent = state.words.length + " words transcribed from the audio — cutting…";
+  } else if(state.audioBuffer){
+    $("scriptMeta").textContent = "Audio ready · " + fmtShort(state.duration) + " — press Transcribe audio.";
+  }
+}
+
+function drawWave(){
+  var cv = $("wave"), ctx = cv.getContext("2d");
+  var W = cv.clientWidth || 900, H = 118, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  ctx.clearRect(0,0,W,H);
+  var dark = true; // wave panel is always dark
+  if(!state.energy.length){
+    ctx.strokeStyle = "#39415e"; ctx.setLineDash([4,5]); ctx.beginPath();
+    ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#8b93a8"; ctx.font = "600 12px Manrope, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("Load a voiceover and its waveform will draw here", W/2, H/2 - 10);
+    return;
+  }
+  var dur = state.duration || 1;
+  // pause shading
+  ctx.fillStyle = "rgba(70,80,120,.35)";
+  state.pauses.forEach(function(p){
+    var x = p.start/dur*W, w = Math.max(2,(p.end-p.start)/dur*W);
+    ctx.fillRect(x, 6, w, H-22);
+  });
+  // bars
+  var bars = Math.floor(W/3);
+  ctx.fillStyle = "#8f7dff";
+  for(var i=0;i<bars;i++){
+    var idx = Math.floor(i/bars * state.energy.length);
+    var v = state.energy[idx] / (state.peak||1);
+    var h = Math.max(2, v * (H-30));
+    ctx.fillRect(i*3, (H-16)/2 - h/2 + 4, 2, h);
+  }
+  // scene cuts
+  if(state.scenes.length){
+    ctx.fillStyle = "#0bb99b"; ctx.font = "600 9px 'JetBrains Mono', monospace"; ctx.textAlign = "center";
+    state.scenes.forEach(function(s){
+      var x = s.start/dur*W;
+      ctx.fillRect(x, 4, 2, H-20);
+      if(s.n % 1 === 0) ctx.fillText(String(s.n), Math.min(W-14, x+13), 13);
+    });
+    ctx.fillRect(W-2, 4, 2, H-20);
+  }
+  // playhead
+  var player = $("player");
+  if(player && player.duration){
+    var px = player.currentTime / dur * W;
+    ctx.fillStyle = "#e8930c"; ctx.fillRect(px, 0, 2, H-16);
+  }
+}
+
+/* ---------- board ---------- */
+function renderBoard(){
+  var board = $("board");
+  if(!state.scenes.length){ return; }
+  $("boardSub").textContent = state.scenes.length + " prompts for " + state.scenes.length + " transcript lines — prompt 1 = line 1 = image 1, all the way to " + state.scenes.length + ". Edit any prompt before you copy it — the numbering never changes.";
+  board.innerHTML = "";
+  state.scenes.forEach(function(s, idx){
+    var dur = s.end - s.start;
+    var pace = paceFor(dur, wordsOf(s.line));
+    var energyPct = Math.round(s.energy * 100);
+    var el = document.createElement("article");
+    el.className = "scene"; el.id = "scene-" + s.n; el.setAttribute("data-idx", idx);
+    el.innerHTML =
+      '<div class="num">' + s.n + '</div>' +
+      '<div>' +
+        '<div class="meta">' +
+          '<span class="chip">' + fmt(s.start) + ' – ' + fmt(s.end) + '</span>' +
+          '<span class="chip ' + pace.cls + '">' + pace.label + '</span>' +
+          '<span class="chip energy">Energy ' + energyPct + '%</span>' +
+          '<span class="chip">Line ' + s.n + ' → Image ' + s.n + '</span>' +
+          '<button class="btn small" data-act="seek" type="button">▶ Hear it</button>' +
+        '</div>' +
+        '<p class="scriptline"></p>' +
+        '<p class="shot"><b>' + s.shot + '</b> — ' + s.why + '.</p>' +
+        '<div class="promptbox"><label>Image prompt ' + s.n + ' — for transcript line ' + s.n + ' <button class="btn small" data-act="copy" type="button">Copy</button></label>' +
+        '<textarea data-prompt="' + idx + '" rows="3" spellcheck="false"></textarea></div>' +
+        '<div class="scene-actions">' +
+          '<button class="btn small" data-act="split" type="button">Split line here</button>' +
+          '<button class="btn small" data-act="regen" type="button">Regenerate prompt</button>' +
+        '</div>' +
+      '</div>';
+    el.querySelector(".scriptline").textContent = s.n + ". " + s.line;
+    var ta = el.querySelector("textarea");
+    ta.value = s.prompt;
+    ta.addEventListener("input", function(){ state.scenes[idx].prompt = ta.value; });
+    el.addEventListener("click", function(ev){
+      var btn = ev.target.closest("button"); if(!btn) return;
+      var act = btn.getAttribute("data-act");
+      if(act === "copy"){ copyText(state.scenes[idx].prompt, "Prompt " + s.n + " copied — image " + s.n); }
+      if(act === "seek"){ seekTo(s.start); }
+      if(act === "regen"){
+        state.scenes[idx].prompt = makePrompt(state.scenes[idx].line, $("styleSel").value, $("ratioSel").value);
+        ta.value = state.scenes[idx].prompt; toast("Prompt " + s.n + " regenerated in the current style");
+      }
+      if(act === "split"){ splitScene(idx); }
+    });
+    board.appendChild(el);
+  });
+}
+
+function splitScene(idx){
+  var s = state.scenes[idx]; if(!s) return;
+  var mid = (s.start + s.end) / 2;
+  if(s.end - s.start < 1.6){ toast("That scene is already very short"); return; }
+  var words = s.line.split(/\s+/);
+  var half = Math.ceil(words.length/2);
+  var a = words.slice(0, half).join(" "), b = words.slice(half).join(" ");
+  var styleKey = $("styleSel").value, ratio = $("ratioSel").value;
+  var eA = sceneEnergy(s.start, mid), eB = sceneEnergy(mid, s.end);
+  var sA = shotFor(mid - s.start, eA), sB = shotFor(s.end - mid, eB);
+  state.scenes.splice(idx, 1,
+    { n:0, line:a || s.line, start:s.start, end:mid, energy:eA, shot:sA.shot, why:sA.why, prompt: makePrompt(a || s.line, styleKey, ratio) },
+    { n:0, line:b || "(continued)", start:mid, end:s.end, energy:eB, shot:sB.shot, why:sB.why, prompt: b ? makePrompt(b, styleKey, ratio) : s.prompt }
+  );
+  state.scenes.forEach(function(sc,i){ sc.n = i+1; });
+  renderBoard(); drawWave(); updateStats(); markSteps(); toast("Line split — now " + state.scenes.length + " lines = " + state.scenes.length + " images");
+}
+
+function highlightScene(){
+  var player = $("player"); if(!player || !state.scenes.length) return;
+  var t = player.currentTime, active = -1;
+  state.scenes.forEach(function(s,i){ if(t >= s.start && t < s.end) active = i; });
+  document.querySelectorAll(".scene").forEach(function(el){
+    el.classList.toggle("active", +el.getAttribute("data-idx") === active);
+  });
+  $("playTc").textContent = fmt(player.currentTime) + " / " + fmt(player.duration || state.duration || 0);
+  drawWave();
+}
+function seekTo(t){
+  var player = $("player");
+  if(!player.src){ toast("Load the voiceover to hear scenes"); return; }
+  ensureCtx(); player.currentTime = t; player.play(); highlightScene();
+}
+
+/* ---------- export ---------- */
+function copyText(text, msg){
+  if(!text){ toast("Nothing to copy yet"); return; }
+  function done(){ toast(msg || "Copied"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); done(); }catch(e){ toast("Copy failed — select the text manually"); }
+    document.body.removeChild(ta);
+  }
+}
+function download(name, text, type){
+  var blob = new Blob([text], { type: type || "text/plain;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
+}
+function promptsText(){
+  return state.scenes.map(function(s){ return s.n + ". " + s.prompt; }).join("\n\n");
+}
+function storyboardMd(){
+  var lines = ["# Auto-Story", "", "Audio: " + (state.audioName || "—") + " · Duration: " + (state.duration ? fmtShort(state.duration) : "estimated") + " · Transcript lines: " + state.scenes.length + " · Images to generate: " + state.scenes.length, "", "## Numbered transcript — one line per beat, one image per line", ""];
+  state.scenes.forEach(function(s){ lines.push(s.n + ". " + s.line); });
+  lines.push("", "## Image prompts — numbered to match the transcript", "");
+  state.scenes.forEach(function(s){
+    lines.push("### " + s.n + " · " + fmt(s.start) + " – " + fmt(s.end) + " (" + (s.end-s.start).toFixed(1) + "s) — Image " + s.n);
+    lines.push("");
+    lines.push("**Transcript line " + s.n + ":** " + s.line);
+    lines.push("");
+    lines.push("**Shot:** " + s.shot + " — " + s.why + ".");
+    lines.push("");
+    lines.push("**Image prompt " + s.n + ":** " + s.prompt);
+    lines.push("");
+  });
+  return lines.join("\n");
+}
+
+/* ---------- wire up ---------- */
+$("audioInput").addEventListener("change", function(e){ loadAudioFile(e.target.files[0]); });
+var drop = $("audioDrop");
+drop.addEventListener("click", function(){ $("audioInput").click(); });
+drop.addEventListener("keydown", function(e){ if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("audioInput").click(); } });
+["dragenter","dragover"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); }); });
+["dragleave","drop"].forEach(function(ev){ drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); }); });
+drop.addEventListener("drop", function(e){ var f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) loadAudioFile(f); });
+
+$("scriptFile").addEventListener("change", function(e){
+  var f = e.target.files[0]; if(!f) return;
+  f.text().then(function(t){ $("scriptInput").value = t; updateStats(); markSteps(); toast("Script loaded — " + wordsOf(t) + " words"); });
+});
+$("scriptInput").addEventListener("input", function(){ updateStats(); markSteps(); });
+$("clearScriptBtn").addEventListener("click", function(){ $("scriptInput").value = ""; updateStats(); markSteps(); });
+$("demoBtn").addEventListener("click", function(){
+  $("scriptInput").value =
+    "1. Eight hundred dollars.\n" +
+    "2. Every month.\n" +
+    "3. That's what your mom just asked you for,\n" +
+    "4. across the same kitchen table, where she told you, six years ago, \"We can't help you with money.\"\n" +
+    "5. Then, the summer before last,\n" +
+    "6. she spent forty thousand dollars,\n" +
+    "7. on your sister's wedding.\n" +
+    "8. And before this night is over, you're going to find out something, that makes you wish you had never come.";
+  updateStats(); markSteps(); toast("Demo lines loaded in the optional correction section — transcribe audio first, then Apply as correction");
+});
+$("sens").addEventListener("input", function(){ $("sensOut").textContent = this.value; if(state.audioBuffer){ detectPauses(); updateStats(); drawWave(); } });
+$("targetLen").addEventListener("input", function(){ $("lenOut").textContent = this.value + "s"; });
+$("styleSel").addEventListener("change", function(){
+  if(!state.scenes.length) return;
+  state.scenes.forEach(function(s){ if(s.line && s.line.indexOf("(no script") !== 0) s.prompt = makePrompt(s.line, $("styleSel").value, $("ratioSel").value); });
+  renderBoard(); toast("Prompts restyled");
+});
+$("ratioSel").addEventListener("change", function(){
+  if(!state.scenes.length) return;
+  state.scenes.forEach(function(s){ if(s.line && s.line.indexOf("(no script") !== 0) s.prompt = makePrompt(s.line, $("styleSel").value, $("ratioSel").value); });
+  renderBoard();
+});
+$("buildBtn").addEventListener("click", build);
+$("loadModelBtn").addEventListener("click", function(){ loadModel(); });
+var importBtn = $("importModelBtn"), importPanel = $("importPanel");
+if(importBtn && importPanel){
+  importBtn.addEventListener("click", function(){
+    var open = importPanel.style.display !== "none";
+    importPanel.style.display = open ? "none" : "block";
+    importBtn.setAttribute("aria-expanded", open ? "false" : "true");
+  });
+}
+var importFolderInput = $("importFolderInput");
+if(importFolderInput){
+  importFolderInput.setAttribute("webkitdirectory", "");
+  importFolderInput.setAttribute("directory", "");
+  importFolderInput.addEventListener("change", function(e){ handleImportFiles(e.target.files); e.target.value = ""; });
+}
+var importFilesInput = $("importFilesInput");
+if(importFilesInput) importFilesInput.addEventListener("change", function(e){ handleImportFiles(e.target.files); e.target.value = ""; });
+$("transcribeBtn").addEventListener("click", function(){ transcribeAudio(); });
+$("modelSel").addEventListener("change", function(){
+  var k = $("modelSel").value;
+  txPipe = null; txLoadedFor = ""; importedFor = ""; activeImportFetch = null;
+  modelInfoUpdate();
+  if(importedModels[k]){
+    // The imported files are held for this model, but the pipeline was just
+    // cleared by the switch — it is not claimed installed again until
+    // loadModel rebuilds it from those files (seeded cache, no download),
+    // which happens when Transcribe (or Download & install) is pressed.
+    importedFor = k;
+    txProgressShow(null);
+    $("txStatus").textContent = MODELS[k].name + " — imported files held for this model (" + importedModels[k].count + " files). Press Transcribe and the engine will be built from those files — no download.";
+    importStatusShow(MODELS[k].name + " — imported files held for this model. They load from the seeded browser cache when you press Transcribe — no download.", false);
+    var tb = $("transcribeBtn"); if(tb) tb.disabled = !state.audioBuffer;
+  } else if(state.words.length) $("txStatus").textContent = "Model switched — your transcript and prompts are kept. Transcribe again only if you want this model’s version.";
+});
+var acb = $("applyCorrectionBtn"); if(acb) acb.addEventListener("click", function(){ alignScriptToWords($("alignModeSel").value); });
+modelInfoUpdate();
+$("playBtn").addEventListener("click", function(){
+  var p = $("player");
+  if(!p.src){ toast("Load the voiceover first to preview"); return; }
+  ensureCtx();
+  if(p.paused){ p.play(); this.textContent = "❚❚ Pause preview"; } else { p.pause(); this.textContent = "▶ Play synced preview"; }
+});
+$("replayBtn").addEventListener("click", function(){ var p = $("player"); if(p.src){ p.currentTime = 0; p.play(); } });
+$("player").addEventListener("timeupdate", highlightScene);
+$("player").addEventListener("play", function(){ $("playBtn").textContent = "❚❚ Pause preview"; });
+$("player").addEventListener("pause", function(){ $("playBtn").textContent = "▶ Play synced preview"; });
+$("player").addEventListener("loadedmetadata", function(){ if(!state.duration) state.duration = this.duration; updateStats(); });
+$("copyAllBtn").addEventListener("click", function(){ copyText(promptsText(), state.scenes.length + " prompts copied, in order — " + state.scenes.length + " images"); });
+$("dlTxtBtn").addEventListener("click", function(){ download("auto-story-prompts.txt", promptsText()); toast("Prompts downloaded — " + state.scenes.length + " images"); });
+$("dlMdBtn").addEventListener("click", function(){ download("auto-story.md", storyboardMd(), "text/markdown;charset=utf-8"); toast("Auto-Story downloaded"); });
+var copyTrBtn = $("copyTranscriptBtn"); if(copyTrBtn) copyTrBtn.addEventListener("click", function(){ copyText(transcriptText(), state.scenes.length + " transcript lines copied — " + state.scenes.length + " images"); });
+var dlTrBtn = $("dlTranscriptBtn"); if(dlTrBtn) dlTrBtn.addEventListener("click", function(){ download("auto-story-transcript.txt", transcriptText()); toast("Transcript downloaded — " + state.scenes.length + " lines = " + state.scenes.length + " images"); });
+$("wave").addEventListener("click", function(e){
+  if(!state.duration) return;
+  var r = this.getBoundingClientRect();
+  var t = (e.clientX - r.left) / r.width * state.duration;
+  seekTo(Math.max(0, t));
+});
+window.addEventListener("resize", drawWave);
+
+updateStats(); drawWave(); markSteps();
+})();
+</script>
+</body>
+</html>
