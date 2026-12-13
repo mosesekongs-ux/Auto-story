@@ -730,6 +730,163 @@ function installImportFetchInterceptor(){
     return origFetch(input, init);
   };
 }
+/* ----- real model download: every file, aggregated per-file progress -----
+   The old code fed Transformers.js' raw per-file progress events straight to
+   the bar: config.json is a few KB, so it hit "100% (config.json)" in a
+   second while the ~140 MB of ONNX files had not even started — and if a
+   later file stalled, the UI sat at that fake 100% forever and never reached
+   Installed. The fix: download every model file ourselves first, counting
+   actual bytes across ALL files, seed each file into the same browser cache
+   the engine reads from, and only then build the pipeline (which loads from
+   cache and can actually finish). Progress is overall bytes, never one
+   file's percentage, and never shows 100% until the pipeline is ready. */
+function mbFmt(n){
+  if(!n && n !== 0) return "0 MB";
+  if(n >= 1048576) return (n / 1048576).toFixed(1) + " MB";
+  return Math.max(1, Math.round(n / 1024)) + " KB";
+}
+function makeAggProgress(m, floorPct, ceilPct, prefix){
+  // Aggregates Transformers.js progress events across every file it touches,
+  // so one tiny file finishing can no longer masquerade as the whole download.
+  var files = {}, maxPct = floorPct;
+  return function(p){
+    if(p && p.status === "ready"){ txProgressShow(Math.max(maxPct, ceilPct), prefix + " — engine ready, finishing…"); return; }
+    if(!p || !p.file) return;
+    var f = files[p.file] || (files[p.file] = { loaded: 0, total: 0, done: false });
+    if(p.status === "progress" && p.total){ f.loaded = p.loaded || 0; f.total = p.total; }
+    else if(p.status === "done"){ if(f.total) f.loaded = f.total; f.done = true; }
+    else if(p.status !== "initiate" && p.status !== "download") return;
+    var loaded = 0, total = 0, doneCount = 0, count = 0, k;
+    for(k in files){ count++; loaded += files[k].loaded || 0; total += files[k].total || 0; if(files[k].done) doneCount++; }
+    if(!total) return;
+    var ratio = Math.min(1, loaded / total);
+    var pct = Math.min(ceilPct, floorPct + Math.round(ratio * (ceilPct - floorPct)));
+    if(pct > maxPct) maxPct = pct;
+    var filePct = f.total ? Math.round((f.loaded / f.total) * 100) : 0;
+    txProgressShow(maxPct, prefix + " — " + Math.round(ratio * 100) + "% overall · current file: " + p.file + " (" + filePct + "%) · " + doneCount + " of " + count + " files finished · " + mbFmt(loaded) + " of " + mbFmt(total));
+  };
+}
+function selectModelFiles(siblings){
+  // Root config/tokenizer JSON (+ any .txt) and the ONNX weights for the
+  // chosen dtype. q8 models ship *_quantized.onnx weights; when a merged
+  // decoder exists it replaces the plain decoder, so the plain one is skipped.
+  var root = [], onnx = [];
+  (siblings || []).forEach(function(s){
+    var r = s && s.rfilename; if(!r) return;
+    if(r.indexOf("onnx/") === 0 && /\.onnx$/i.test(r)) onnx.push({ rel: r, size: s.size || 0 });
+    else if(r.indexOf("/") < 0 && /\.(json|txt)$/i.test(r)) root.push({ rel: r, size: s.size || 0 });
+  });
+  var q = onnx.filter(function(f){ return /_quantized\.onnx$/i.test(f.rel); });
+  var chosen = q.length ? q : onnx.slice();
+  var hasMerged = chosen.some(function(f){ return /decoder_model_merged/i.test(f.rel); });
+  if(hasMerged){
+    chosen = chosen.filter(function(f){
+      var base = f.rel.split("/").pop();
+      return !/^decoder_model(_quantized)?\.onnx$/i.test(base);
+    });
+  }
+  return root.concat(chosen);
+}
+function fetchFileWithProgress(url, rel, onBytes){
+  // Streams one file, counting real bytes. A 45-second stall aborts with a
+  // named error instead of hanging forever at the previous file's 100%.
+  return new Promise(function(resolve, reject){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var lastData = Date.now(), received = 0, total = 0, settled = false;
+    var watchdog = setInterval(function(){
+      if(!settled && Date.now() - lastData > 45000){
+        settled = true; clearInterval(watchdog);
+        if(ctrl) try{ ctrl.abort(); }catch(e){}
+        reject(new Error("the download stalled on " + rel + " — no data arrived for 45 seconds. Check your connection and press Download & install again; files already downloaded stay cached, so it resumes where it stopped."));
+      }
+    }, 4000);
+    function fail(err){ if(settled) return; settled = true; clearInterval(watchdog); reject(err); }
+    var opts = ctrl ? { signal: ctrl.signal } : undefined;
+    fetch(url, opts).then(function(res){
+      if(!res.ok) throw new Error("HTTP " + res.status + " while downloading " + rel);
+      var cl = parseInt(res.headers.get("Content-Length") || "0", 10);
+      if(cl) total = cl;
+      if(!res.body || !res.body.getReader){
+        return res.arrayBuffer().then(function(buf){
+          received = buf.byteLength; lastData = Date.now(); onBytes(received, total);
+          return new Blob([buf]);
+        });
+      }
+      var reader = res.body.getReader(), chunks = [];
+      function pump(){
+        return reader.read().then(function(r){
+          if(r.done) return new Blob(chunks);
+          chunks.push(r.value); received += r.value.byteLength; lastData = Date.now();
+          onBytes(received, total);
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function(blob){
+      if(settled) return;
+      settled = true; clearInterval(watchdog);
+      resolve({ blob: blob, total: total });
+    }).catch(fail);
+  });
+}
+function predownloadModelFiles(key, m){
+  // Returns true when every model file is in the browser cache, false when
+  // the file list could not be fetched (caller falls back to the engine's own
+  // download, with aggregated progress). A file that fails mid-download
+  // throws, so the real reason is shown instead of a silent hang.
+  if(m.family === "parakeet") return Promise.resolve(false);
+  if(!("caches" in window) || !window.fetch) return Promise.resolve(false);
+  var stage = "list";
+  return fetch("https://huggingface.co/api/models/" + m.hf + "?blobs=true").then(function(res){
+    if(!res.ok) throw new Error("model file list returned HTTP " + res.status);
+    return res.json();
+  }).then(function(info){
+    var files = selectModelFiles(info && info.siblings);
+    var totalBytes = files.reduce(function(a, f){ return a + (f.size || 0); }, 0);
+    if(!files.length || !totalBytes) return false;
+    stage = "files";
+    txProgressShow(4, "Downloading " + m.name + " — " + files.length + " files, " + mbFmt(totalBytes) + " in total. Every file is downloaded and checked before the model is marked installed.");
+    return caches.open(IMPORT_CACHE_NAME).then(function(cache){
+      var doneBytes = 0;
+      function report(f, idx, rec, fileTotal, overallDone, cached){
+        var ratio = totalBytes ? Math.min(1, overallDone / totalBytes) : 0;
+        var pct = 5 + Math.round(ratio * 83);
+        txProgressShow(pct, "Downloading " + m.name + " — file " + (idx + 1) + " of " + files.length + ": " + f.rel + (cached ? " (already cached ✓)" : " · " + mbFmt(rec) + (fileTotal ? " of " + mbFmt(fileTotal) : "")) + " · Overall " + Math.round(ratio * 100) + "% — " + mbFmt(overallDone) + " of " + mbFmt(totalBytes) + " across all files");
+      }
+      var chain = Promise.resolve();
+      files.forEach(function(f, idx){
+        chain = chain.then(function(){
+          var url = hfFileUrl(m.hf, f.rel);
+          function downloadOne(){
+            return fetchFileWithProgress(url, f.rel, function(rec, tot){
+              report(f, idx, rec, tot || f.size, doneBytes + rec, false);
+            }).then(function(r){
+              if(!r.blob || !r.blob.size) throw new Error("the download of " + f.rel + " came back empty. Press Download & install to try again — finished files stay cached.");
+              if(f.size && r.blob.size !== f.size) throw new Error("the download of " + f.rel + " was cut short — got " + mbFmt(r.blob.size) + " of " + mbFmt(f.size) + ". Press Download & install to retry; finished files stay cached, so it resumes where it stopped.");
+              doneBytes += r.blob.size;
+              report(f, idx, r.blob.size, f.size, doneBytes, false);
+              return cache.put(url, new Response(r.blob, { status: 200, headers: importHeadersFor({ name: f.rel, size: r.blob.size }) }));
+            });
+          }
+          return cache.match(url).then(function(hit){
+            if(hit && f.size){
+              return hit.clone().blob().then(function(b){
+                if(b.size === f.size){ doneBytes += f.size; report(f, idx, f.size, f.size, doneBytes, true); return null; }
+                return downloadOne();
+              });
+            }
+            if(hit && !f.size) return null;
+            return downloadOne();
+          });
+        });
+      });
+      return chain.then(function(){ return true; });
+    });
+  }).catch(function(err){
+    if(stage === "list") return false; // no file list — let the engine download, with aggregated progress
+    throw err;
+  });
+}
 function loadModel(){
   if(state.txBusy) return Promise.resolve(false);
   var key = $("modelSel").value, m = MODELS[key];
@@ -746,29 +903,25 @@ function loadModel(){
         txProgressShow(10, "Imported files seeded into the browser cache — building the transcription engine from them (no Hugging Face download)…");
         return lib.pipeline("automatic-speech-recognition", m.hf, {
           dtype: m.dtype, device: m.device,
-          progress_callback: function(p){
-            if(p && p.status === "progress" && p.total){
-              var pct = 10 + Math.round((p.loaded / p.total) * 84);
-              txProgressShow(pct, "Loading " + m.name + " from your imported files — " + Math.round((p.loaded / p.total) * 100) + "% (" + (p.file || "model files") + "), no download");
-            } else if(p && p.status === "ready"){
-              txProgressShow(96, m.name + " ready — built from your imported files.");
-            }
-          }
+          progress_callback: makeAggProgress(m, 10, 96, "Loading " + m.name + " from your imported files (no download)")
         });
       });
     }
     activeImportFetch = null;
-    txProgressShow(6, "Downloading " + m.name + " — one time only, then it is cached…");
-    return lib.pipeline("automatic-speech-recognition", m.hf, {
-      dtype: m.dtype, device: m.device,
-      progress_callback: function(p){
-        if(p && p.status === "progress" && p.total){
-          var pct = 6 + Math.round((p.loaded / p.total) * 88);
-          txProgressShow(pct, "Downloading " + m.name + " — " + Math.round((p.loaded / p.total) * 100) + "% (" + (p.file || "model files") + ")");
-        } else if(p && p.status === "ready"){
-          txProgressShow(100, m.name + " installed ✓ — cached in this browser, works offline now.");
-        }
+    txProgressShow(4, "Downloading " + m.name + " — fetching the full file list first, so progress covers every file, not just the first one…");
+    return predownloadModelFiles(key, m).then(function(allCached){
+      if(allCached){
+        txProgressShow(90, "All of " + m.name + "'s files are downloaded and cached ✓ — building the transcription engine from them…");
+        return lib.pipeline("automatic-speech-recognition", m.hf, {
+          dtype: m.dtype, device: m.device,
+          progress_callback: makeAggProgress(m, 90, 99, "Loading " + m.name + " from the downloaded files")
+        });
       }
+      txProgressShow(6, "Downloading " + m.name + " — one time only, then it is cached. Progress below is across all files, not per file.");
+      return lib.pipeline("automatic-speech-recognition", m.hf, {
+        dtype: m.dtype, device: m.device,
+        progress_callback: makeAggProgress(m, 6, 99, "Downloading " + m.name)
+      });
     });
   }).then(function(pipe){
     txPipe = pipe; txLoadedFor = key;
